@@ -114,3 +114,13 @@ keys/
 
 # Halo Competition: raw agent sessions stay out of git; the manifest says where the redacted archive goes
 /trajectories/
+
+# IronClad local ops, secrets & video artifacts (video hosted on HF Space)
+.env
+.venv_ops/
+ironclad/data/hf_upload/
+ironclad/demo/_raw_video/
+ironclad/demo/*.mp4
+ironclad/space/*.mp4
+ironclad/__pycache__/
+**/__pycache__/
