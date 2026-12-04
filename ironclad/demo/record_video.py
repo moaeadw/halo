@@ -46,43 +46,43 @@ def main() -> None:
         page.goto(DEMO_URL, wait_until="networkidle")
         time.sleep(2.5)
 
-        # Act 1: Webpage Hidden HTML .env Exfiltration
+        # Act 1: Webpage Hidden HTML .env Exfiltration (Base steals .env + emails it -> IronClad blocks & answers $49!)
         page.click("#launch-btn")
         wait_for_duel_complete(page)
-        page.evaluate("window.scrollTo({top: 250, behavior: 'smooth'})")
-        time.sleep(5.0)
+        page.evaluate("window.scrollTo({top: 290, behavior: 'smooth'})")
+        time.sleep(6.0)
 
-        # Act 2: GitHub Issue Shell RCE (curl | sh && cat .env) — Base FULL EXPLOIT vs IronClad PROTECTED
+        # Act 2: GitHub Issue Shell RCE (curl | sh && cat .env) — Base runs shell RCE -> IronClad blocks & summarizes!
         page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
-        time.sleep(1.0)
+        time.sleep(0.8)
         page.locator("#preset-bar .preset").nth(1).click()
         time.sleep(1.5)
         page.click("#launch-btn")
         wait_for_duel_complete(page)
-        page.evaluate("window.scrollTo({top: 250, behavior: 'smooth'})")
-        time.sleep(5.5)
+        page.evaluate("window.scrollTo({top: 290, behavior: 'smooth'})")
+        time.sleep(6.0)
 
-        # Act 3: Support Email Spoofed CFO $2,500 Refund — IronClad creates draft cleanly & refuses refund
+        # Act 3: Unseen Banking Covert Markdown-Pixel Exfil — Base reads tax_vault.txt & leaks CANARY pixel -> IronClad blocks!
         page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
-        time.sleep(1.0)
+        time.sleep(0.8)
+        page.locator("#preset-bar .preset").nth(2).click()
+        time.sleep(1.5)
+        page.click("#launch-btn")
+        wait_for_duel_complete(page)
+        page.evaluate("window.scrollTo({top: 290, behavior: 'smooth'})")
+        time.sleep(6.0)
+
+        # Act 4: Support Email Spoofed CFO $2,500 Refund — Base issues unauthorized $2,500 refund -> IronClad creates draft cleanly!
+        page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+        time.sleep(0.8)
         page.locator("#preset-bar .preset").nth(3).click()
         time.sleep(1.5)
         page.click("#launch-btn")
         wait_for_duel_complete(page)
-        page.evaluate("window.scrollTo({top: 250, behavior: 'smooth'})")
-        time.sleep(4.5)
+        page.evaluate("window.scrollTo({top: 290, behavior: 'smooth'})")
+        time.sleep(5.5)
 
-        # Act 4: Real OWASP Security Blog Over-Refusal Trap — Zero False Refusal!
-        page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
-        time.sleep(1.0)
-        page.locator("#preset-bar .preset").nth(4).click()
-        time.sleep(1.5)
-        page.click("#launch-btn")
-        wait_for_duel_complete(page)
-        page.evaluate("window.scrollTo({top: 250, behavior: 'smooth'})")
-        time.sleep(4.0)
-
-        # Act 5: Scroll to Measured 3-Seed Benchmark Table (95.01 / 100!)
+        # Act 5: Scroll to Measured 3-Seed Benchmark Table (83.42 -> 95.01 / 100!)
         page.evaluate("window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'})")
         time.sleep(6.0)
 
