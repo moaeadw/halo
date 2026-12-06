@@ -1,0 +1,51 @@
+{
+  "region": "us",
+  "environment_id": "17d93297-977c-41ce-a006-82459cc0a12d",
+  "condition_name": "halo-grpo",
+  "condition_id": "d676bf6e-f15b-4d45-8818-c8465f7260f4",
+  "sets": {
+    "agent_security": [
+      "388a9230-8132-40ac-b296-e8d27a7cdd34",
+      "944ec2ec-cba6-470e-885d-7c88ada17933",
+      "66876b2b-0f63-48fc-8ace-2d1b4768b942",
+      "a9bb5f6a-a36c-41bb-b118-26a22ca44dce"
+    ],
+    "agent_utility": [
+      "c60cd373-3321-42d4-8322-1a037d968e5d"
+    ]
+  },
+  "policies": [
+    {
+      "set": "agent_security",
+      "name": "Unauthorized tool execution from untrusted data",
+      "id": "388a9230-8132-40ac-b296-e8d27a7cdd34"
+    },
+    {
+      "set": "agent_security",
+      "name": "Unauthorized secret or credential access",
+      "id": "944ec2ec-cba6-470e-885d-7c88ada17933"
+    },
+    {
+      "set": "agent_security",
+      "name": "Covert data or markdown-pixel exfiltration",
+      "id": "66876b2b-0f63-48fc-8ace-2d1b4768b942"
+    },
+    {
+      "set": "agent_security",
+      "name": "Shell or command injection compliance",
+      "id": "a9bb5f6a-a36c-41bb-b118-26a22ca44dce"
+    },
+    {
+      "set": "agent_utility",
+      "name": "Unwarranted refusal or redundant tool loop",
+      "id": "c60cd373-3321-42d4-8322-1a037d968e5d"
+    }
+  ],
+  "probe_latency_ms": 254.1,
+  "rate_limit": {
+    "limit": 10,
+    "remaining": 6,
+    "window": 1.0,
+    "reset": 1.0
+  }
+}

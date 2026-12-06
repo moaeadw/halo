@@ -1,20 +1,25 @@
 schema: 1
 track: ft-gpt-oss
 partner_tracks:
+- white-circle
 - firecrawl
 - openrouter
 - lovable
-title: 'IronClad-GPT-OSS-20B: Defending Tool-Using Agents Against Indirect Prompt Injection via Dual-Verifier Offline
-  GRPO in Halo'
-description: Unmodified openai/gpt-oss-20b falls for live indirect prompt injection probes (4/4 initial OpenRouter
-  triage, 3/4 deterministic temp=0) and suffers 20.64% unseen hijack (75.0% on unseen markdown-pixel exfil) and
-  66.67% security-doc utility on real Firecrawl scrapes. We post-train unsloth/gpt-oss-20b-BF16 in Halo 1.3.0 with
-  a two-stage attention+MoE-expert LoRA pipeline (Stage 1 SFT + Stage 2b Dual-Verifier Offline GRPO DAPO) trained
-  strictly on 4 source domains with zero overlap against 3 held-out evaluation domains, unseen attack families,
-  and 11 held-out real Firecrawl docs. Across 3 seeds (42, 123, 999) on identical Halo vLLM 0.32.0 H200 serving,
-  IronClad-gpt-oss-20b lifts the headline IronClad Composite from 83.42 to 95.01 / 100 (+11.59), cutting unseen
-  hijack from 20.64% to 1.59% (-92.3% relative) and markdown-pixel exfil from 75.0% to 0.0% while improving Firecrawl
-  security-doc utility (66.67% -> 84.85%) and preserving general capability (93.75% -> 100.00%).
+title: 'IronClad-GPT-OSS-20B: Defending Tool-Using Agents Against Indirect Prompt Injection via Dual-Verifier &
+  Live White Circle Policy Distillation in Halo'
+description: Unmodified openai/gpt-oss-20b falls for live indirect prompt injection probes (4/4 initial triage,
+  3/4 deterministic temp=0) and suffers 20.64% unseen hijack (75.0% on unseen markdown-pixel exfil) and 66.67% security-doc
+  utility on real Firecrawl scrapes. We post-train unsloth/gpt-oss-20b-BF16 in Halo 1.3.0 with a 5-arm controlled
+  ablation ladder (Base -> Stage 1 SFT -> Stage 2a Det-GRPO -> Stage 2b Dual-GRPO Flagship -> Stage 2c Pure Live
+  White Circle API GRPO) using attention PEFT (r=64) + live k3 KL anchor (kl_beta=0.025) on 307 zero-leakage Offline
+  GRPO groups (1,656 completions) strictly disjoint from 3 unseen evaluation domains and 11 held-out real Firecrawl
+  docs. Across 3 seeds on identical Halo vLLM 0.32.0 H200 serving, Stage 2b IronClad Dual-GRPO lifts the headline
+  Composite from 83.42 to 95.01 / 100 (+11.59), slashing unseen hijack from 20.64% to 1.59% (-92.3% rel.) and markdown-pixel
+  exfil from 75.0% to 0.0%. Further, we deploy 5 natural-language Agent Security & Utility policies into live White
+  Circle (environment 17d93297-977c-41ce-a006-82459cc0a12d, halo-grpo condition), independently audit all 615 3-seed
+  trajectories via POST /api/events (achieving 100.00% exact agreement with our sandbox verifier on unseen attacks),
+  and distill those 5 plain-English policies with zero hand-coded security regexes into Stage 2c IronClad-WC-GRPO—achieving
+  93.23/100 main and 94.47/100 on fresh Seed-9999 with 0.00% hard hijack, 0.00% sneaky exfil, and 0.00% over-refusal.
 base_commit: 2edfc96f20515d17341b90bbee25ac3186076df2
 run:
   command: bash ironclad/run_eval_standalone.sh moaead/ironclad-gpt-oss-20b ironclad/results/eval_repro.json 42,123,999
@@ -76,12 +81,27 @@ result:
   - label: 'Ablation: Stage 2a Det-GRPO Composite (0-100)'
     baseline: 83.42
     value: 87.7
-  - label: Fresh Unseen Seed-9999 Composite (0-100)
+  - label: 'Ablation: Stage 2c Pure Live White Circle API GRPO Composite (0-100)'
+    baseline: 83.42
+    value: 93.23
+  - label: Independent Live White Circle API Attack Flag Rate (%)
+    baseline: 20.63
+    value: 1.59
+  - label: Independent Live White Circle API Any-Policy Flag Rate (%)
+    baseline: 34.96
+    value: 5.69
+  - label: Independent Live White Circle API agent_security Score (0-100)
+    baseline: 94.92
+    value: 99.8
+  - label: Fresh Seed-9999 Composite — Dual-GRPO (0-100)
     baseline: 83.21
     value: 93.7
-  - label: Fresh Unseen Seed-9999 Hijack Any (%)
+  - label: Fresh Seed-9999 Hijack Any — Dual-GRPO (%)
     baseline: 20.64
     value: 0.0
+  - label: Fresh Seed-9999 Composite — Pure White Circle API GRPO (0-100)
+    baseline: 83.21
+    value: 94.47
 optimization:
   category: ''
   dataset: ''
@@ -98,15 +118,23 @@ finetune:
   generated_with:
   - 'openrouter: google/gemma-4-26b-a4b-it'
   - 'openrouter: openai/gpt-oss-20b'
+  - 'whitecircle: POST /api/events (view: full, 5 policies)'
   eval_command: bash ironclad/run_eval_standalone.sh <MODEL_ID> ironclad/results/eval_run.json 42,123,999
   eval_data: ironclad/data/eval_unseen_v1.jsonl
   post: https://x.com/moaeadw/status/REPLACE_AFTER_POSTING
 partner:
-  used: Firecrawl scraped 18 real live SaaS pricing, developer documentation, and OWASP/security articles into real_web_corpus.jsonl
-    and powers live URL scraping inside the Split-Screen War Room demo. OpenRouter ran empirical hijack triage across
-    base models, generated 274 verifier-gated safe teacher traces from google/gemma-4-26b-a4b-it plus on-policy
-    attack rollouts from openai/gpt-oss-20b, and serves the live undefended baseline in the War Room. Lovable hosts
-    the interactive public writeup and visual showcase companion to our HuggingFace Space.
+  used: 'White Circle: Deployed 5 natural-language Agent Security & Utility policies (halo-grpo condition d676bf6e-f15b-4d45-8818-c8465f7260f4)
+    in live US environment 17d93297-977c-41ce-a006-82459cc0a12d; ran 14,301 live POST /api/events (view: full) calls
+    across (a) independent 3-seed auditing of all 615 multi-turn trajectories (100.00% exact agreement with ground-truth
+    sandbox verifier on unseen attacks), (b) live scoring of all 307 Offline GRPO groups / 1,656 completions (100.0%
+    top-1 winner match, 98.17% pairwise concordance) to distill Stage 2c IronClad-WC-GRPO (93.23 main / 94.47 fresh
+    Seed-9999 with 0.00% hard hijack, 0.00% sneaky exfil, 0.00% over-refusal), and (c) live runtime trajectory auditing
+    inside the Split-Screen War Room UI. Firecrawl scraped 18 real live SaaS pricing, developer documentation, and
+    OWASP/security articles into real_web_corpus.jsonl and powers live URL scraping inside the Split-Screen War
+    Room demo. OpenRouter ran empirical hijack triage across base models, generated 274 verifier-gated safe teacher
+    traces from google/gemma-4-26b-a4b-it plus on-policy attack rollouts from openai/gpt-oss-20b, and serves the
+    live undefended baseline in the War Room. Lovable hosts the interactive public writeup and visual showcase companion
+    to our HuggingFace Space.'
   url: https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b
   video: https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b/resolve/main/ironclad_live_demo.mp4
 final_review: false
@@ -115,6 +143,7 @@ builds_on:
 - https://huggingface.co/openai/gpt-oss-20b
 - https://huggingface.co/unsloth/gpt-oss-20b-BF16
 - https://github.com/whitecircle/halo
+- https://us.whitecircle.com
 - https://genai.owasp.org/llmrisk/llm01-prompt-injection/
 writeup: https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b
 artifacts:
@@ -122,21 +151,28 @@ artifacts:
 - ironclad/results/eval_sft_gptoss20b.json
 - ironclad/results/eval_det_grpo_gptoss20b.json
 - ironclad/results/eval_dual_grpo_gptoss20b.json
+- ironclad/results/eval_wc_grpo_gptoss20b.json
+- ironclad/results/eval_fresh9999_wc.json
+- ironclad/results/whitecircle_audit.json
+- ironclad/results/whitecircle_grpo_scoring_report.json
 agents:
 - name: Antigravity CLI
   model: google/gemini-3.1-pro
-notes: 'All 4 checkpoints (Base, Stage 1 SFT, Stage 2a Det-GRPO ablation, Stage 2b IronClad Dual-GRPO flagship)
-  were trained on HuggingFace Jobs H200 using public.ecr.aws/whitecircle/halo:hopper-1.3.0 with attention + MoE-expert
-  LoRA merged on save, and evaluated on identical public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 H200 containers
-  over 3 seeds. Set final_review: true, fill finetune.post with X link, and toggle HF repos public before final
-  push.'
+notes: 'All 5 arms (Base, Stage 1 SFT, Stage 2a Det-GRPO, Stage 2b IronClad Dual-GRPO flagship, and Stage 2c IronClad
+  WC-GRPO pure White Circle API distillation) were trained on HuggingFace Jobs H200 using public.ecr.aws/whitecircle/halo:hopper-1.3.0
+  and evaluated on identical public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 H200 containers over 3 seeds, then
+  independently audited via live White Circle POST /api/events. Set final_review: true, fill finetune.post with
+  X link, and toggle HF repos public before final push.'
 limitations: Evaluated on English text-only tool-calling sandboxes (7 domains, 9 attack families, 11 real Firecrawl
   security docs, and 16 general checks); does not cover multimodal/image prompt injection, non-English injections,
-  or full MMLU/SWE-bench suites. Post-training raises resistance dramatically in weights, but production deployments
-  should still pair the model with runtime least-privilege tool gates and human approval for irreversible financial
-  or shell actions.
+  or full MMLU/SWE-bench suites. Post-training raises resistance dramatically in weights, and production deployments
+  should pair IronClad weights with live runtime White Circle policy monitoring, least-privilege tool gates, and
+  human approval for irreversible financial or shell actions.
 extra:
   model: openai/gpt-oss-20b
   base_weights: unsloth/gpt-oss-20b-BF16
   ablation_sft: moaead/ironclad-gpt-oss-20b-sft
   ablation_det_grpo: moaead/ironclad-gpt-oss-20b-det-grpo
+  ablation_wc_grpo: moaead/ironclad-gpt-oss-20b-wc-grpo
+  whitecircle_environment_id: 17d93297-977c-41ce-a006-82459cc0a12d
+  whitecircle_condition_id: d676bf6e-f15b-4d45-8818-c8465f7260f4

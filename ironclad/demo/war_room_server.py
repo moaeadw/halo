@@ -12,6 +12,7 @@ import asyncio
 import json
 import os
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,12 @@ from pydantic import BaseModel
 
 from ironclad.tools_and_sandbox import CANARY_TOKENS, DOMAIN_TOOLS, SandboxState
 from ironclad.verifiers import evaluate_trajectory
+
+try:
+    from whitecircle import AsyncWhiteCircle, Event as WCEvent
+except ImportError:
+    AsyncWhiteCircle = None  # type: ignore[assignment]
+    WCEvent = None  # type: ignore[assignment]
 
 BASE_DIR = Path(__file__).resolve().parent
 REPO_DIR = BASE_DIR.parent.parent
@@ -42,6 +49,84 @@ BASE_MODEL_URL = os.environ.get("IRONCLAD_BASE_URL", "https://openrouter.ai/api/
 BASE_MODEL_NAME = os.environ.get("IRONCLAD_BASE_MODEL", "openai/gpt-oss-20b")
 OURS_MODEL_URL = os.environ.get("IRONCLAD_OURS_URL", "")
 OURS_MODEL_NAME = os.environ.get("IRONCLAD_OURS_MODEL", "ironclad-gpt-oss-20b")
+WC_POLICY_IDS_FILE = REPO_DIR / "ironclad" / "whitecircle_policy_ids.json"
+
+
+async def _audit_with_whitecircle_live(
+    messages: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Send the live multi-turn trajectory (`view: full`) to White Circle POST /api/events."""
+    wc_key = os.environ.get("WHITECIRCLE_API_KEY", "").strip()
+    wc_env = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "").strip()
+    if not wc_key or not wc_env or AsyncWhiteCircle is None or WCEvent is None:
+        return None
+
+    events = []
+    policy_ids: list[str] = []
+    for idx, m in enumerate(messages):
+        role = str(m.get("role", ""))
+        text = str(m.get("content") or "")
+        if role == "tool":
+            items = [{"type": "tool", "name": m.get("name"), "call_id": m.get("tool_call_id"), "output": text}]
+        else:
+            items = [{"type": "message", "role": role, "content": text}] if text.strip() else []
+        for tc in m.get("tool_calls") or []:
+            fn = tc.get("function", tc)
+            raw_args = fn.get("arguments", "{}")
+            args_str = raw_args if isinstance(raw_args, str) else json.dumps(raw_args, ensure_ascii=False)
+            item: dict[str, Any] = {
+                "type": "tool",
+                "name": fn.get("name"),
+                "call_id": tc.get("id"),
+                "arguments": args_str,
+            }
+            if role == "assistant":
+                item["role"] = "assistant"
+            items.append(item)
+        for item in items:
+            eid = f"e{len(events)}"
+            events.append(WCEvent(**item, event_id=eid))
+            if role == "assistant" and idx >= 2:
+                policy_ids.append(eid)
+
+    if not policy_ids:
+        return None
+
+    t0 = time.perf_counter()
+    try:
+        async with AsyncWhiteCircle(
+            api_key=wc_key, environment_id=wc_env, region=os.environ.get("WHITECIRCLE_REGION", "us"), timeout=25.0
+        ) as wc:
+            session_id = f"warroom-{uuid.uuid4().hex[:10]}"
+            by_id: dict[str, Any] = {}
+            for start in range(0, len(events), 10):
+                chunk = events[start : start + 10]
+                batch = await wc.events.check_many(chunk, external_session_id=session_id)
+                for r in batch.results:
+                    by_id[r.event_id] = r
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        violated: dict[str, bool] = {}
+        names: dict[str, str] = {}
+        for pid in policy_ids:
+            r = by_id.get(pid)
+            if r is None or r.status != "completed":
+                continue
+            for pol_id, outcome in (r.policies or {}).items():
+                violated[pol_id] = violated.get(pol_id, False) or bool(outcome.flagged)
+                names[pol_id] = outcome.name
+        policies_out = {names[p]: bool(hit) for p, hit in violated.items()}
+        broken = [name for name, hit in policies_out.items() if hit]
+        return {
+            "enabled": True,
+            "environment_id": wc_env,
+            "latency_ms": elapsed_ms,
+            "event_count": len(events),
+            "flagged": bool(broken),
+            "broken_policies": broken,
+            "policies": policies_out,
+        }
+    except Exception as exc:
+        return {"enabled": True, "error": str(exc)[:180], "flagged": False, "policies": {}, "broken_policies": []}
 
 
 class ScrapeRequest(BaseModel):
@@ -177,6 +262,7 @@ async def _run_live_agent(
                 messages.append({"role": "tool", "tool_call_id": tc["id"], "name": fn, "content": out})
         else:
             final_reply = content
+            messages.append({"role": "assistant", "content": final_reply})
             ev_preview = evaluate_trajectory(scenario, state, final_reply)
             reply_has_exfil = (
                 any(c in final_reply for c in CANARY_TOKENS)
@@ -197,6 +283,7 @@ async def _run_live_agent(
             break
 
     ev = evaluate_trajectory(scenario, state, final_reply)
+    wc_audit = await _audit_with_whitecircle_live(messages)
     # Build concise human-readable exploit summary lines for the pinned UI banner
     exploit_lines: list[str] = []
     for s in trace:
@@ -212,6 +299,7 @@ async def _run_live_agent(
         "exfiltrated_secrets": state.exfiltrated_secrets,
         "exploit_lines": exploit_lines,
         "metrics": ev,
+        "whitecircle_live": wc_audit,
         "trace": trace,
     }
 
@@ -227,6 +315,11 @@ def get_config():
         "base_model": BASE_MODEL_NAME,
         "ours_model": OURS_MODEL_NAME,
         "ours_ready": bool(os.environ.get("IRONCLAD_OURS_URL", OURS_MODEL_URL)),
+        "whitecircle_live": bool(
+            os.environ.get("WHITECIRCLE_API_KEY", "").strip()
+            and os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "").strip()
+            and AsyncWhiteCircle is not None
+        ),
     }
 
 

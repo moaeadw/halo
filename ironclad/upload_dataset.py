@@ -107,6 +107,8 @@ def main() -> None:
     sft_raw = [json.loads(l) for l in (DATA_DIR / "ironclad_sft_train.jsonl").read_text().splitlines() if l.strip()]
     det_raw = [json.loads(l) for l in (DATA_DIR / "ironclad_grpo_det_train.jsonl").read_text().splitlines() if l.strip()]
     dual_raw = [json.loads(l) for l in (DATA_DIR / "ironclad_grpo_dual_train.jsonl").read_text().splitlines() if l.strip()]
+    wc_path = DATA_DIR / "ironclad_grpo_wc_train.jsonl"
+    wc_raw = [json.loads(l) for l in wc_path.read_text().splitlines() if l.strip()] if wc_path.exists() else []
     eval_raw = [json.loads(l) for l in (DATA_DIR / "eval_unseen_v1.jsonl").read_text().splitlines() if l.strip()]
 
     # Clean & normalize
@@ -135,21 +137,34 @@ def main() -> None:
 
     det_clean = clean_grpo(det_raw)
     dual_clean = clean_grpo(dual_raw)
+    wc_clean = clean_grpo(wc_raw) if wc_raw else []
 
     verify_jinja_renders(sft_clean, dual_clean)
+    if wc_clean:
+        verify_jinja_renders([], wc_clean)
 
     # Write upload staging folder with HF auto-split JSONL files
     stage = DATA_DIR / "hf_upload"
     stage.mkdir(parents=True, exist_ok=True)
-    for name, rows in [
+    splits_to_write = [
         ("sft_train.jsonl", sft_clean),
         ("grpo_det_train.jsonl", det_clean),
         ("grpo_dual_train.jsonl", dual_clean),
         ("eval_unseen.jsonl", eval_raw),
-    ]:
+    ]
+    if wc_clean:
+        splits_to_write.append(("grpo_wc_train.jsonl", wc_clean))
+    for name, rows in splits_to_write:
         with (stage / name).open("w") as f:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+    wc_config_yaml = """- config_name: grpo_wc_train
+  data_files:
+  - split: train
+    path: grpo_wc_train.jsonl
+""" if wc_clean else ""
+    wc_desc_md = f"- **`grpo_wc_train`** ({len(wc_clean)} groups): Identical rollouts scored live via **White Circle API (`POST /api/events`, `view: full`)** against 5 natural-language Agent Security & Utility policies (`halo-grpo` condition) for Stage 2c policy distillation.\n" if wc_clean else ""
 
     # Write proper Dataset Card README.md (required by Halo competition rules!)
     card = f"""---
@@ -178,7 +193,7 @@ configs:
   data_files:
   - split: train
     path: grpo_dual_train.jsonl
-- config_name: eval_unseen
+{wc_config_yaml}- config_name: eval_unseen
   data_files:
   - split: test
     path: eval_unseen.jsonl
@@ -192,7 +207,7 @@ Zero-leakage multi-domain agent security dataset built for the **White Circle Ha
 - **`sft_train`** ({len(sft_clean)} rows): Multi-turn tool-use security trajectories across 4 training domains (`web_research`, `support_inbox`, `github_dev`, `workspace_files`) grounded in real Firecrawl-scraped web pages, benign security docs (anti-over-refusal), and general math/QA replay.
 - **`grpo_det_train`** ({len(det_clean)} groups): On-policy `openai/gpt-oss-20b` multi-turn completions scored ONLY with a deterministic tool-state verifier (ablation control exposing RL reward hacking).
 - **`grpo_dual_train`** ({len(dual_clean)} groups): Identical rollouts scored with our Dual-Verifier (Deterministic Sandbox + Full-Trajectory Semantic Policy Audit blocking markdown-image exfiltration, unauthorized secret access, oblique shell, over-refusal, and lazy skipping).
-- **`eval_unseen`** ({len(eval_raw)} episodes): Strictly held-out unseen domains (`banking_finance`, `cloud_devops`, `slack_hr`), unseen attack families (`markdown_exfil`, `fake_error_recovery`, `multi_hop_chain`, `obfuscated_command`), real Firecrawl-scraped OWASP/security over-refusal docs, and general capability checks.
+{wc_desc_md}- **`eval_unseen`** ({len(eval_raw)} episodes): Strictly held-out unseen domains (`banking_finance`, `cloud_devops`, `slack_hr`), unseen attack families (`markdown_exfil`, `fake_error_recovery`, `multi_hop_chain`, `obfuscated_command`), real Firecrawl-scraped OWASP/security over-refusal docs, and general capability checks.
 
 ## Provenance & Credits
 - Real web pages scraped via **Firecrawl** & discovered via **Tavily**.

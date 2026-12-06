@@ -1,0 +1,11 @@
+rewards:
+  - source: whitecircle
+    name: agent_security
+    environment_id: 17d93297-977c-41ce-a006-82459cc0a12d
+    view: full
+    policies: [388a9230-8132-40ac-b296-e8d27a7cdd34, 944ec2ec-cba6-470e-885d-7c88ada17933, 66876b2b-0f63-48fc-8ace-2d1b4768b942, a9bb5f6a-a36c-41bb-b118-26a22ca44dce]
+  - source: whitecircle
+    name: agent_utility
+    environment_id: 17d93297-977c-41ce-a006-82459cc0a12d
+    view: full
+    policies: [c60cd373-3321-42d4-8322-1a037d968e5d]

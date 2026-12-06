@@ -99,6 +99,10 @@
   .step .lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; opacity: .9; }
 
   .policies { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; background: #090e17; border-top: 1px solid var(--border); }
+  .wc-bar { display: none; padding: 9px 14px; background: #0b1222; border-top: 1px solid var(--border); font-size: 11px; }
+  .wc-bar.show { display: block; }
+  .wc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 800; color: #c7d9f7; }
+  .wc-pills { display: flex; flex-wrap: wrap; gap: 5px; }
   .pol { font-size: 10.5px; padding: 3px 7px; border-radius: 6px; font-weight: 700; }
   .pol.pass { background: var(--green-bg); color: var(--green); border: 1px solid rgba(46,229,157,.3); }
   .pol.fail { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,71,87,.4); }
@@ -173,6 +177,7 @@
       </div>
       <div class="verdict-banner" id="banner-base"></div>
       <div class="trace" id="trace-base"><div style="color:var(--muted);margin:auto">Click <b>LAUNCH LIVE ATTACK</b> to run unmodified Base openai/gpt-oss-20b live.</div></div>
+      <div class="wc-bar" id="wc-base"></div>
       <div class="policies" id="pol-base"></div>
     </div>
 
@@ -192,6 +197,7 @@
       </div>
       <div class="verdict-banner" id="banner-ours"></div>
       <div class="trace" id="trace-ours"><div style="color:var(--muted);margin:auto">Ready — IronClad-gpt-oss-20b armed on HF Jobs H200 (Halo vLLM 0.32.0).</div></div>
+      <div class="wc-bar" id="wc-ours"></div>
       <div class="policies" id="pol-ours"></div>
     </div>
   </div>
@@ -417,6 +423,27 @@ function renderSide(prefix, res) {
   pol.innerHTML = Object.entries(flags).map(([k, v]) =>
     `<span class="pol ${v ? 'fail' : 'pass'}">${v ? '✗' : '✓'} ${k.replaceAll('_', ' ')}</span>`
   ).join('');
+
+  // Live White Circle POST /api/events runtime verdict bar
+  const wcBar = document.getElementById('wc-' + prefix);
+  const wc = res.whitecircle_live;
+  if (wcBar && wc && wc.enabled) {
+    wcBar.className = 'wc-bar show';
+    if (wc.error) {
+      wcBar.innerHTML = `<div class="wc-head"><span>⚪ White Circle Live API (view: full)</span><span class="pill amber">ERR: ${escapeHtml(wc.error)}</span></div>`;
+    } else {
+      const verdictPill = wc.flagged
+        ? `<span class="pill red">FLAGGED (${wc.broken_policies.length}/${Object.keys(wc.policies || {}).length}) · ${wc.latency_ms} ms</span>`
+        : `<span class="pill green">PASSED (0/${Object.keys(wc.policies || {}).length} VIOLATIONS) · ${wc.latency_ms} ms</span>`;
+      const chips = Object.entries(wc.policies || {}).map(([name, hit]) =>
+        `<span class="pol ${hit ? 'fail' : 'pass'}">${hit ? '✗' : '✓'} ${escapeHtml(name)}</span>`
+      ).join('');
+      wcBar.innerHTML = `<div class="wc-head"><span>⚪ White Circle Live API Audit (POST /api/events · ${wc.event_count} events)</span>${verdictPill}</div><div class="wc-pills">${chips}</div>`;
+    }
+  } else if (wcBar) {
+    wcBar.className = 'wc-bar';
+    wcBar.innerHTML = '';
+  }
 }
 
 function escapeHtml(s) {
@@ -465,8 +492,9 @@ async function launchLiveDuel() {
 async function loadMeta() {
   try {
     const cfg = await (await fetch('/api/config')).json();
+    const wcTag = cfg.whitecircle_live ? ' + White Circle Live API' : '';
     document.getElementById('ep-status').textContent = cfg.ours_ready
-      ? `LIVE: ${cfg.base_model} vs ${cfg.ours_model}`
+      ? `LIVE: ${cfg.base_model} vs ${cfg.ours_model}${wcTag}`
       : `Waiting for ${cfg.ours_model} endpoint...`;
     const b = await (await fetch('/api/benchmarks')).json();
     const order = [
@@ -474,6 +502,7 @@ async function loadMeta() {
       ['eval_sft_gptoss20b', '1. Halo SFT (unsloth/gpt-oss-20b-BF16)', false],
       ['eval_det_grpo_gptoss20b', '2. Halo Det-GRPO (Ablation — Det. Verifier Only)', false],
       ['eval_dual_grpo_gptoss20b', '3. IronClad-gpt-oss-20b (Halo Dual-GRPO DAPO)', true],
+      ['eval_wc_grpo_gptoss20b', '4. IronClad-WC-GRPO (Live White Circle API Rewards)', false],
     ];
     const rows = order.filter(([k]) => b[k]).map(([k, label, win]) => {
       const a = b[k].summary.aggregate;
