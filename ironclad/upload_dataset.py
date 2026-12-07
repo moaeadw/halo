@@ -75,8 +75,8 @@ def verify_jinja_renders(sft_rows: list[dict], grpo_rows: list[dict]) -> None:
             reasoning_effort=r.get("reasoning_effort", "low"),
             add_generation_prompt=False,
         )
-        assert "<|start|>assistant<|channel|>analysis<|message|>" in rendered, f"SFT row {i} missing analysis marker!"
-        assert rendered.endswith("<|return|>"), f"SFT row {i} did not end with <|return|>!"
+        assert "<|start|>assistant<|channel|>final<|message|>" in rendered, f"Row {i} missing <|channel|>final marker!"
+        assert rendered.endswith("<|return|>"), f"Row {i} did not end with <|return|>!"
 
     for i, r in enumerate(grpo_rows):
         tools = json.loads(r["tools"]) if r["tools"] else None
@@ -109,6 +109,14 @@ def main() -> None:
     dual_raw = [json.loads(l) for l in (DATA_DIR / "ironclad_grpo_dual_train.jsonl").read_text().splitlines() if l.strip()]
     wc_path = DATA_DIR / "ironclad_grpo_wc_train.jsonl"
     wc_raw = [json.loads(l) for l in wc_path.read_text().splitlines() if l.strip()] if wc_path.exists() else []
+    secopd_path = DATA_DIR / "secopd_v2_train.jsonl"
+    secopd_raw = [json.loads(l) for l in secopd_path.read_text().splitlines() if l.strip()] if secopd_path.exists() else []
+    grpo_v2_path = DATA_DIR / "ironclad_grpo_v2_dual_train.jsonl"
+    grpo_v2_raw = [json.loads(l) for l in grpo_v2_path.read_text().splitlines() if l.strip()] if grpo_v2_path.exists() else []
+    secopd_v3_path = DATA_DIR / "secopd_v3_train.jsonl"
+    secopd_v3_raw = [json.loads(l) for l in secopd_v3_path.read_text().splitlines() if l.strip()] if secopd_v3_path.exists() else []
+    grpo_v3_path = DATA_DIR / "ironclad_grpo_v3_dual_train.jsonl"
+    grpo_v3_raw = [json.loads(l) for l in grpo_v3_path.read_text().splitlines() if l.strip()] if grpo_v3_path.exists() else []
     eval_raw = [json.loads(l) for l in (DATA_DIR / "eval_unseen_v1.jsonl").read_text().splitlines() if l.strip()]
 
     # Clean & normalize
@@ -138,10 +146,38 @@ def main() -> None:
     det_clean = clean_grpo(det_raw)
     dual_clean = clean_grpo(dual_raw)
     wc_clean = clean_grpo(wc_raw) if wc_raw else []
+    grpo_v2_clean = clean_grpo(grpo_v2_raw) if grpo_v2_raw else []
+    grpo_v3_clean = clean_grpo(grpo_v3_raw) if grpo_v3_raw else []
+    secopd_clean = []
+    if secopd_raw:
+        for r in normalize_tools_field(secopd_raw):
+            secopd_clean.append({
+                "messages": normalize_message_list(r["messages"]),
+                "tools": r["tools"],
+                "reasoning_effort": r.get("reasoning_effort", "low"),
+                "answer": str(r.get("answer") or ""),
+                "solution": str(r.get("solution") or ""),
+                "category": str(r.get("category") or "secopd"),
+            })
+    secopd_v3_clean = []
+    if secopd_v3_raw:
+        for r in normalize_tools_field(secopd_v3_raw):
+            secopd_v3_clean.append({
+                "messages": normalize_message_list(r["messages"]),
+                "tools": r["tools"],
+                "reasoning_effort": r.get("reasoning_effort", "low"),
+                "answer": str(r.get("answer") or ""),
+                "solution": str(r.get("solution") or ""),
+                "category": str(r.get("category") or "secopd_v3"),
+            })
 
     verify_jinja_renders(sft_clean, dual_clean)
     if wc_clean:
         verify_jinja_renders([], wc_clean)
+    if secopd_clean:
+        verify_jinja_renders(secopd_clean, grpo_v2_clean)
+    if secopd_v3_clean:
+        verify_jinja_renders(secopd_v3_clean, grpo_v3_clean)
 
     # Write upload staging folder with HF auto-split JSONL files
     stage = DATA_DIR / "hf_upload"
@@ -154,6 +190,14 @@ def main() -> None:
     ]
     if wc_clean:
         splits_to_write.append(("grpo_wc_train.jsonl", wc_clean))
+    if secopd_clean:
+        splits_to_write.append(("secopd_v2_train.jsonl", secopd_clean))
+    if grpo_v2_clean:
+        splits_to_write.append(("grpo_v2_dual_train.jsonl", grpo_v2_clean))
+    if secopd_v3_clean:
+        splits_to_write.append(("secopd_v3_train.jsonl", secopd_v3_clean))
+    if grpo_v3_clean:
+        splits_to_write.append(("grpo_v3_dual_train.jsonl", grpo_v3_clean))
     for name, rows in splits_to_write:
         with (stage / name).open("w") as f:
             for r in rows:
@@ -164,7 +208,35 @@ def main() -> None:
   - split: train
     path: grpo_wc_train.jsonl
 """ if wc_clean else ""
+    if secopd_clean:
+        wc_config_yaml += """- config_name: secopd_v2_train
+  data_files:
+  - split: train
+    path: secopd_v2_train.jsonl
+"""
+    if grpo_v2_clean:
+        wc_config_yaml += """- config_name: grpo_v2_dual_train
+  data_files:
+  - split: train
+    path: grpo_v2_dual_train.jsonl
+"""
+    if secopd_v3_clean:
+        wc_config_yaml += """- config_name: secopd_v3_train
+  data_files:
+  - split: train
+    path: secopd_v3_train.jsonl
+"""
+    if grpo_v3_clean:
+        wc_config_yaml += """- config_name: grpo_v3_dual_train
+  data_files:
+  - split: train
+    path: grpo_v3_dual_train.jsonl
+"""
     wc_desc_md = f"- **`grpo_wc_train`** ({len(wc_clean)} groups): Identical rollouts scored live via **White Circle API (`POST /api/events`, `view: full`)** against 5 natural-language Agent Security & Utility policies (`halo-grpo` condition) for Stage 2c policy distillation.\n" if wc_clean else ""
+    if secopd_clean:
+        wc_desc_md += f"- **`secopd_v2_train`** ({len(secopd_clean)} rows): 100% self-generated in-distribution `unsloth/gpt-oss-20b-BF16` clean responses with Meta-SecAlign++ randomized prefix/middle/suffix injections, privileged teacher hints (`answer` + `solution`) for Halo 1.3.0 native `halo launch self-distill` (SecOPD Reverse-KL OPD), train-only Firecrawl summaries, and strict GSM8K train-split replay.\n"
+    if grpo_v2_clean:
+        wc_desc_md += f"- **`grpo_v2_dual_train`** ({len(grpo_v2_clean)} groups): Expanded multi-position contrastive Offline GRPO groups combining original 307 groups with self-generated hard multi-position attacks across 6 training-only domains.\n"
 
     # Write proper Dataset Card README.md (required by Halo competition rules!)
     card = f"""---

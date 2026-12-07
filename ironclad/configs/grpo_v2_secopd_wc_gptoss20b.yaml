@@ -1,0 +1,65 @@
+# IronClad-GPT-OSS-20B v2 — Stage 2b: Pure Live White Circle API GRPO on top of Stage 1 SecOPD
+# Starts from the merged Stage 1 SecOPD checkpoint on local NVMe (/tmp/work/secopd_v2_merged),
+# distilling 5 plain-English live White Circle API policies with ALL 32 MoE experts 100% frozen!
+
+model_name_or_path: /tmp/work/secopd_v2_merged
+attn_implementation: eager
+reset_sinks: false
+chat_template: ironclad/configs/gpt-oss-harmony-safe.jinja
+force_chat_template: true
+moe_balancing: none
+
+dataset:
+  - moaead/ironclad-gpt-oss-20b-dataset:grpo_wc_train
+tools_field: tools
+reasoning_effort_field: reasoning_effort
+test_size: 0.05
+
+loss_type: dapo
+advantage_method: z_norm
+best_completion_emphasis: 1.5
+kl_beta: 0.04
+min_log_prob: -2.0
+initial_min_log_prob: -0.5
+use_chunked_grpo_logprobs: true
+drop_degenerate_groups: true
+
+expert_parallel_size: 1
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.0
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+num_train_epochs: 1.0
+learning_rate: 1.5e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+max_prompt_length: 2560
+max_completion_length: 768
+seed: 42
+
+output_dir: /tmp/work/v2_secopd_wc_adapter
+save_strategy: epoch
+eval_strategy: steps
+eval_steps: 60
+save_total_limit: 1
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+generate_eval_examples: false
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true

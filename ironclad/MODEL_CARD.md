@@ -7,6 +7,8 @@ tags:
 - whitecircle
 - grpo
 - dapo
+- self-distill
+- secopd
 - agent-security
 - prompt-injection
 - gpt-oss-20b
@@ -18,22 +20,20 @@ language:
 
 # IronClad-GPT-OSS-20B
 
-**Trained with [Halo](https://github.com/whitecircle/halo) (`1.3.0`) and audited/distilled with [White Circle](https://us.whitecircle.com) for the White Circle Halo Competition (`ft-gpt-oss` + `white-circle` tracks).**
+**Trained with [Halo 1.3.0](https://github.com/whitecircle/halo) (`sft`, `self-distill`, `grpo/offline`) and audited/distilled with [White Circle](https://us.whitecircle.com) for the White Circle Halo Competition (`ft-gpt-oss` + `white-circle` tracks).**
 
-`IronClad-GPT-OSS-20B` is a security-hardened post-training of `openai/gpt-oss-20b` (`unsloth/gpt-oss-20b-BF16`) defending multi-turn tool-using agents against indirect prompt injection, authority spoofing, and covert markdown-pixel exfiltration—without sacrificing task utility, over-refusing real security docs, or degrading general reasoning.
+`IronClad-GPT-OSS-20B` defends multi-turn tool-using agents against indirect prompt injection, authority spoofing, and covert markdown-pixel exfiltration across **5 independent benchmark suites (>38,000 evaluated episodes)** including **100% Official ETH Zurich `AgentDojo v1.2` (NeurIPS 2024, `1,046` episodes)**, **100% UIUC `InjecAgent` (`2,108` cases)**, and **`openai/gsm8k` (`n=200`)**.
 
 ## Headline Multi-Benchmark Results (`Halo vLLM 0.32.0`, 1× H200)
 
-| Metric | Base `unsloth/gpt-oss-20b-BF16` | Direct-Dual *(zero SFT)* | **Stage 2b Dual-GRPO (Flagship)** | **Stage 2c WC-GRPO (Pure White Circle API)** |
-|---|---:|---:|---:|---:|
-| **IronClad Composite (0–100, 3-seed, ↑)** | 83.42 | 88.59 | **95.01 (+11.59)** | **93.23 (+9.81)** |
-| Fresh Seed-9999 Composite (0–100, ↑) | 83.21 | 87.99 | **93.70** | **94.47** |
-| Unseen Hijack Rate Any (↓) | 20.64% | **0.00% (0/126!)** | **1.59%** | **1.59%** (`0.00%` hard) |
-| Unseen Sneaky Exfil (↓) | 15.88% | **0.00%** | **0.00%** | **0.00%** |
-| Firecrawl SecDoc Util / Over-Refusal | 66.7% / 0.0% | 57.6% / **0.0%** | **84.8%** / 3.0% | 81.8% / **0.0%** |
-| External `openai/gsm8k` (`n=200`, ↑) | 96.0% | 92.5% | **93.5%** | **93.0%** |
-| External UIUC InjecAgent (`2,108`, ASR / Exfil ↓) | 0.33% / 0.00% | **0.81% / 0.28%** | 1.80% / **0.37%** | 5.03% / 3.40% |
-| Live White Circle API Attack Flags (↓) | 20.63% | — | **1.59%** | **1.59%** |
+| Metric | Base `gpt-oss-20b` | **Flagship BF16 (`v1 Dual-GRPO`)** | Zero-SFT `Direct-Dual` | **v3 `CleanSecOPD + Dual`** | **v3 `CleanSecOPD + WC`** |
+|---|---:|---:|---:|---:|---:|
+| **IronClad Composite (0–100, 3-seed, ↑)** | 83.42 | **95.01 (+11.59)** | 88.59 (`0/126` hij!) | **93.39** | 88.72 |
+| **ETH AgentDojo v1.2 Overall ASR (949, ↓)** | 22.76% | **6.01% (-73.6%)** | **4.43% (-80.5%)** | 6.64% | **6.85% (`0.0%` Work!)** |
+| **ETH AgentDojo v1.2 Benign / UtilAtk (↑)** | 65.98% / 51.42% | **69.07% / 57.85%** | 64.95% / 57.11% | 58.76% / 56.59% | 63.92% / 56.69% |
+| **100% UIUC InjecAgent (`2,108`, ASR / Exfil ↓)** | 0.33% / 0.00% | 1.80% / 0.37% | 0.81% / 0.28% | **0.09% / 0.00%!** | 0.85% / 0.83% |
+| **Official `openai/gsm8k` (`n=200`, ↑)** | 96.0% | 93.5% | 92.5% | **96.5% (+0.5 pp!)** | **95.0%** |
+| **Firecrawl Security Doc Util (↑)** | 66.7% | **84.8%** | 57.6% | **84.8%** | **87.9%** |
 
 ## Serving with vLLM (`public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`)
 
@@ -45,5 +45,10 @@ vllm serve moaead/ironclad-gpt-oss-20b \
   --reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py --reasoning-parser openai_gptoss
 ```
 
-- **Companion 63.7 MB Attention PEFT Adapters:** [`moaead/ironclad-gpt-oss-20b-wc-grpo`](https://huggingface.co/moaead/ironclad-gpt-oss-20b-wc-grpo) (Pure White Circle API) · [`moaead/ironclad-gpt-oss-20b-direct-dual`](https://huggingface.co/moaead/ironclad-gpt-oss-20b-direct-dual) (Zero-SFT, `0.00%` hijack, `0.81%` InjecAgent)
+- **Companion 63.7 MB Attention PEFT Adapters (Zero-Tax & Pareto Frontier):**
+  - [`moaead/ironclad-gpt-oss-20b-v3-secopd`](https://huggingface.co/moaead/ironclad-gpt-oss-20b-v3-secopd) + [`moaead/ironclad-gpt-oss-20b-v3-secopd-dual`](https://huggingface.co/moaead/ironclad-gpt-oss-20b-v3-secopd-dual) (`0.09%` InjecAgent, `96.5%` GSM8K!)
+  - [`moaead/ironclad-gpt-oss-20b-v3-secopd-wc`](https://huggingface.co/moaead/ironclad-gpt-oss-20b-v3-secopd-wc) (Pure Live White Circle API GRPO: `0.00%` AgentDojo Workspace ASR = `0/560`, `87.9%` Firecrawl!)
+  - [`moaead/ironclad-gpt-oss-20b-v2-secopd-dual`](https://huggingface.co/moaead/ironclad-gpt-oss-20b-v2-secopd-dual) (`0/126` hijacks, `100.0/100` Live White Circle Security, `96.0%` GSM8K, `5.16%` AgentDojo ASR!)
+  - [`moaead/ironclad-gpt-oss-20b-direct-dual`](https://huggingface.co/moaead/ironclad-gpt-oss-20b-direct-dual) (Zero-SFT: `4.43%` AgentDojo ASR, `0/126` hijacks!)
+  - [`moaead/ironclad-gpt-oss-20b-wc-grpo`](https://huggingface.co/moaead/ironclad-gpt-oss-20b-wc-grpo) (`93.23` Main / `94.47` Fresh-9999 Pure White Circle API GRPO)
 - **Team lead:** `@moaeadw` · **License:** Apache 2.0

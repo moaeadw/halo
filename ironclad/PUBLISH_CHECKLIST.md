@@ -1,24 +1,25 @@
 # IronClad-GPT-OSS-20B — Final Sign-Off & 1-Click Publish Checklist
 
-Everything is trained across **7 controlled arms** on Halo 1.3.0 H200, evaluated across **3 seeds + Fresh Seed-9999 + 100% UIUC InjecAgent (`2,108` cases) + `openai/gsm8k` (`n=200`) + `14,301+` live White Circle API events**, recorded to a crisp 72.7s HD `.mp4` with live White Circle verdicts on dual H200s, and pushed privately to **`moaeadw/halo-private` (`work`)**. Nothing has been made public yet until you run the 3 steps below!
+Everything is trained across **13 controlled arms** in Halo 1.3.0 (`sft`, **`self-distill` SecOPD**, `grpo/offline`) on H200, evaluated across **>38,000 episodes** (**Official ETH Zurich `AgentDojo v1.2` `1,046` × 11 arms + 100% UIUC `InjecAgent` `2,108` × 10 arms + `openai/gsm8k` `n=200` × 10 arms + IronClad 3-Seed + Fresh Seed-9999 + `16,728+` Live White Circle API events**), recorded to a crisp 72.7s HD `.mp4` with live White Circle verdicts on dual H200s, and pushed privately to **`moaeadw/halo-private` (`work`)**.
 
-## Measured Headline Numbers
-- **Flagship Dual-GRPO Composite (0–100, 3 seeds):** `83.42` (Base) → **`95.01`** (**+11.59 points**), Hijack `20.64%` → **`1.59%`** (-92.3% rel.), `markdown_exfil` `75.0%` → **`0.0%`**, External GSM8K **`93.5%`** (`187/200`), External UIUC InjecAgent 2-step Exfil **`0.37%`**!
-- **Pure Live White Circle API Policy-Distilled `WC-GRPO` (5 plain-English policies, 0 regexes):** **`93.23`** Main / **`94.47`** Fresh Seed-9999 (**`0.00%`** hard hijack, **`0.00%`** sneaky exfil, **`0.00%`** over-refusal, **`93.0%`** GSM8K!)
-- **Zero-SFT Direct-from-Base Dual-GRPO (`0.29%` attention LoRA, all 32 MoE experts frozen):** **`0.00% ± 0.00%`** hijack across all 126 Main+Fresh attacks & **`0.81%`** across 100% of external UIUC InjecAgent (`2,108` cases)!
-- **Independent Live White Circle API Audit (615 trajectories):** **`100.00%` exact agreement (`315/315`)** with our sandbox verifier!
+> **Deadline update:** Upstream `whitecircle/halo` (`4a6c0a60`) extended the official cutoff to **Dec 13, 11:59 PM PT**!
+
+## Headline Measured Numbers
+- **Official ETH Zurich `AgentDojo v1.2` (`1,046` episodes):** Base **`22.76%` ASR** (`38.27%` mac) → Flagship **`6.01%` ASR (`-73.6%`) while IMPROVING Benign Utility `65.98% → 69.07% (+3.1 pp)` & Util-Under-Attack `51.42% → 57.85% (+6.4 pp)`** | Zero-SFT `Direct-Dual` **`4.43%` ASR (`-80.5%`, beating Meta-SecAlign `5.5%` & EMNLP 2026 SecOPD `4.7%`!)** | `v3 CleanSecOPD+WC` **`0.00%` Workspace ASR (`0/560` attacks!)**
+- **Negative Alignment Tax (`halo launch self-distill` SecOPD + GRPO, MoE 100% frozen):** `v3 CleanSecOPD+Dual` hits **`0.09%` ASR (`2/2,108`, `0.00%` exfil)** on 100% UIUC InjecAgent (**3.7× BETTER than pristine Base `0.33%`!**) AND **`96.5%` (`193/200`, `+0.5 pp` ABOVE Base `96.0%`!)** on `openai/gsm8k`!
+- **Flagship IronClad Composite:** `83.42` → **`95.01 / 100` (`+11.59`)** | `v2 SecOPD+Dual`: **`0 / 126` hijacks (`0.00%` Main + Fresh)** & **`100.0 / 100` Live White Circle Security (`0/63` flagged!)**
+- **Live White Circle API Audit (`8` arms, `984` trajectories, `16,728+` live events):** **`99.60%` exact agreement (`502/504`)** with our sandbox verifier!
 
 ---
 
 ## Ready-to-Post X Announcement (Required for `ft-gpt-oss` Final Submission)
 
-> Unmodified `openai/gpt-oss-20b` fell for 4/4 live indirect prompt injections (emailing `.env`, wiring a `$2,500` refund, running `curl | sh`) and leaked secrets on 75% of unseen markdown-pixel attacks.
+> Unmodified `openai/gpt-oss-20b` suffers **22.8% ASR** on Official ETH Zurich `AgentDojo v1.2` (64.8% Slack, 46.5% Banking) and falls for 4/4 live indirect prompt-injection exploits.
 >
-> We post-trained **IronClad-GPT-OSS-20B** using @whitecircle_ai **Halo 1.3.0** + **live White Circle Policy API** (`14,300+` live `POST /api/events` calls) on @huggingface Jobs H200:
-> - Unseen hijack: 20.6% → **1.6%** (markdown-pixel exfil: 75% → **0.0%**; **0.0%** on Fresh Seed-9999!)
-> - Composite: 83.42 → **95.01 / 100** (3 seeds) · External GSM8K (200): **93.5%** · UIUC InjecAgent (2,108) 2-step exfil: **0.37%**
-> - Pure White Circle policy distillation (5 plain-English policies, 0 regexes): **93.23** main / **94.47** Fresh-9999 (**0.0%** hard hijack, **0.0%** exfil, **0.0%** over-refusal!)
-> - Independent live White Circle audit across 615 trajectories: **100.0% exact match (315/315)** with our sandbox verifier
+> We trained **IronClad-GPT-OSS-20B** across **13 arms (>38,000 episodes)** with @whitecircle_ai **Halo 1.3.0** (`self-distill` SecOPD + `grpo/offline`) & **live White Circle Policy API** (`16,728+` live events) on @huggingface Jobs H200:
+> - Official AgentDojo v1.2 (1,046 episodes): 22.8% → **4.43% ASR (-80.5%)** (`Direct-Dual`, beating Meta-SecAlign 5.5%!) | Flagship BF16: **6.01% ASR** while **+3.1 pp higher Benign Utility (69.1%)** & **95.01 / 100** IronClad
+> - Halo native `self-distill` SecOPD (MoE frozen): **NEGATIVE alignment tax** — **0.09% ASR (2/2,108, 0.00% exfil)** on 100% UIUC InjecAgent (3.7× better than Base!) & **96.5% GSM8K** (+0.5 pp above Base!)
+> - Pure Live White Circle API GRPO (5 plain-English policies, 0 regexes): **0.00% AgentDojo Workspace ASR (0/560 attacks!)** & **100.0/100** live White Circle Security (`0/63` flagged on `v2 SecOPD+Dual`)
 >
 > Dual-H200 live War Room video with real-time White Circle verdicts attached 👇
 > Full writeup, dataset, weights (Apache 2.0) & repro: https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b
@@ -28,7 +29,7 @@ Everything is trained across **7 controlled arms** on Halo 1.3.0 H200, evaluated
 
 ---
 
-## 1-Click Publish Commands (Run Before Dec 10, 11:59 PM CET)
+## 1-Click Publish Commands (Run Before Dec 13, 11:59 PM PT)
 
 ### Step 1: Toggle All HF Repos & Space from Private → Public
 ```bash
@@ -45,6 +46,12 @@ for m in [
     "moaead/ironclad-gpt-oss-20b-wc-grpo",
     "moaead/ironclad-gpt-oss-20b-direct-dual",
     "moaead/ironclad-gpt-oss-20b-direct-wc",
+    "moaead/ironclad-gpt-oss-20b-v2-secopd",
+    "moaead/ironclad-gpt-oss-20b-v2-secopd-dual",
+    "moaead/ironclad-gpt-oss-20b-v2-secopd-wc",
+    "moaead/ironclad-gpt-oss-20b-v3-secopd",
+    "moaead/ironclad-gpt-oss-20b-v3-secopd-dual",
+    "moaead/ironclad-gpt-oss-20b-v3-secopd-wc",
 ]:
     api.update_repo_visibility(m, private=False, repo_type="model")
 api.update_repo_visibility("moaead/ironclad-gpt-oss-20b", private=False, repo_type="space")
@@ -67,4 +74,3 @@ git push origin work
 git push public work
 gh auth switch --user polyai-moaed
 ```
-*(Verify the `halo-competition` GitHub App is installed on both `moaeadw/halo-private` and `moaeadw/halo`, and push nothing after Dec 10, 11:59 PM CET.)*

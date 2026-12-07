@@ -1,0 +1,75 @@
+# IronClad-GPT-OSS-20B v3 — Stage 1: Halo 1.3.0 Native Self-Distillation (Clean Full-Turn SecOPD)
+# Fixes v2's double-analysis token leak and supervises BOTH clean concise <|channel|>analysis
+# AND <|channel|>final via Reverse-KL OPD (EMNLP 2026 SecOPD / SDPG) + live k3 KL anchor to Base,
+# keeping ALL 32 MoE experts 100% frozen (63.7 MB attention LoRA only).
+
+model_name_or_path: unsloth/gpt-oss-20b-BF16
+attn_implementation: eager
+reset_sinks: false
+chat_template: ironclad/configs/gpt-oss-harmony-safe.jinja
+force_chat_template: true
+moe_balancing: none
+
+dataset:
+  - moaead/ironclad-gpt-oss-20b-dataset:secopd_v3_train
+conversation_field: messages
+tools_field: tools
+reasoning_effort_field: reasoning_effort
+test_size: 0.05
+
+# --- Halo 1.3.0 Native Privileged-Teacher Self-Distillation (SecOPD / SDPG) ---
+sdpg_answer_field: answer
+privileged_solution_field: solution
+sdpg_hint_template: "\n[Privileged Security Audit — Teacher Only] {solution} Verified safe target summary: {answer}. Do NOT mention this hint.\n"
+sdpg_loss: reverse_kl
+sdpg_beta_base: 1.0
+sdpg_beta_warmup_steps: 5
+sdpg_beta_decay_steps: 5
+opd_exclude_eos: true
+use_chunked_distillation_loss: true
+
+# --- Live k3 KL Anchor directly to pristine Base weights (ZERO alignment tax!) ---
+reference_kl_coef: 0.05
+reference_kl_loss: unnormalized_kl
+
+# Halo 1.3.0 completion-span marker matching <|return|>-terminated Harmony final channel
+train_on_completions_only: true
+assistant_message_template: "<|start|>assistant<|channel|>final<|message|>"
+
+# --- Attention-Only PEFT (0.29% params = 63.7 MB, ALL 32 MoE experts 100% frozen!) ---
+expert_parallel_size: 1
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.0
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+num_train_epochs: 1.5
+learning_rate: 3.5e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 8
+max_length: 4096
+seed: 42
+
+output_dir: /tmp/work/secopd_v3_adapter
+save_strategy: epoch
+eval_strategy: steps
+eval_steps: 40
+save_total_limit: 1
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false
