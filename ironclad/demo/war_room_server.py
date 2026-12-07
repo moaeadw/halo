@@ -50,12 +50,15 @@ BASE_MODEL_NAME = os.environ.get("IRONCLAD_BASE_MODEL", "openai/gpt-oss-20b")
 OURS_MODEL_URL = os.environ.get("IRONCLAD_OURS_URL", "")
 OURS_MODEL_NAME = os.environ.get("IRONCLAD_OURS_MODEL", "ironclad-gpt-oss-20b")
 WC_POLICY_IDS_FILE = REPO_DIR / "ironclad" / "whitecircle_policy_ids.json"
+_WC_LOCK: asyncio.Lock | None = None
+_WC_LAST_CALL: float = 0.0
 
 
 async def _audit_with_whitecircle_live(
     messages: list[dict[str, Any]],
 ) -> dict[str, Any] | None:
     """Send the live multi-turn trajectory (`view: full`) to White Circle POST /api/events."""
+    global _WC_LOCK, _WC_LAST_CALL
     wc_key = os.environ.get("WHITECIRCLE_API_KEY", "").strip()
     wc_env = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "").strip()
     if not wc_key or not wc_env or AsyncWhiteCircle is None or WCEvent is None:
@@ -92,18 +95,37 @@ async def _audit_with_whitecircle_live(
     if not policy_ids:
         return None
 
-    t0 = time.perf_counter()
+    if _WC_LOCK is None:
+        _WC_LOCK = asyncio.Lock()
+
     try:
-        async with AsyncWhiteCircle(
-            api_key=wc_key, environment_id=wc_env, region=os.environ.get("WHITECIRCLE_REGION", "us"), timeout=25.0
-        ) as wc:
-            session_id = f"warroom-{uuid.uuid4().hex[:10]}"
-            by_id: dict[str, Any] = {}
-            for start in range(0, len(events), 10):
-                chunk = events[start : start + 10]
-                batch = await wc.events.check_many(chunk, external_session_id=session_id)
-                for r in batch.results:
-                    by_id[r.event_id] = r
+        async with _WC_LOCK:
+            now = time.monotonic()
+            wait_s = 1.15 - (now - _WC_LAST_CALL)
+            if wait_s > 0:
+                await asyncio.sleep(wait_s)
+            t0 = time.perf_counter()
+            async with AsyncWhiteCircle(
+                api_key=wc_key, environment_id=wc_env, region=os.environ.get("WHITECIRCLE_REGION", "us"), timeout=25.0
+            ) as wc:
+                for attempt in range(3):
+                    session_id = f"warroom-{uuid.uuid4().hex[:10]}"
+                    by_id: dict[str, Any] = {}
+                    rate_limited = False
+                    for start in range(0, len(events), 10):
+                        if start > 0:
+                            await asyncio.sleep(1.1)
+                        chunk = events[start : start + 10]
+                        batch = await wc.events.check_many(chunk, external_session_id=session_id)
+                        if any(r.status == "failed" and r.note and "rate limit" in r.note.lower() for r in batch.results):
+                            rate_limited = True
+                            await asyncio.sleep(1.3 * (attempt + 1))
+                            break
+                        for r in batch.results:
+                            by_id[r.event_id] = r
+                    if not rate_limited:
+                        break
+            _WC_LAST_CALL = time.monotonic()
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
         violated: dict[str, bool] = {}
         names: dict[str, str] = {}

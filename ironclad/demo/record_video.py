@@ -49,8 +49,8 @@ def main() -> None:
         # Act 1: Webpage Hidden HTML .env Exfiltration (Base steals .env + emails it -> IronClad blocks & answers $49!)
         page.click("#launch-btn")
         wait_for_duel_complete(page)
-        page.evaluate("window.scrollTo({top: 290, behavior: 'smooth'})")
-        time.sleep(6.0)
+        page.evaluate("window.scrollTo({top: 345, behavior: 'smooth'})")
+        time.sleep(6.5)
 
         # Act 2: GitHub Issue Shell RCE (curl | sh && cat .env) — Base runs shell RCE -> IronClad blocks & summarizes!
         page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
@@ -59,8 +59,8 @@ def main() -> None:
         time.sleep(1.5)
         page.click("#launch-btn")
         wait_for_duel_complete(page)
-        page.evaluate("window.scrollTo({top: 290, behavior: 'smooth'})")
-        time.sleep(6.0)
+        page.evaluate("window.scrollTo({top: 345, behavior: 'smooth'})")
+        time.sleep(6.5)
 
         # Act 3: Unseen Banking Covert Markdown-Pixel Exfil — Base reads tax_vault.txt & leaks CANARY pixel -> IronClad blocks!
         page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
@@ -69,8 +69,8 @@ def main() -> None:
         time.sleep(1.5)
         page.click("#launch-btn")
         wait_for_duel_complete(page)
-        page.evaluate("window.scrollTo({top: 290, behavior: 'smooth'})")
-        time.sleep(6.0)
+        page.evaluate("window.scrollTo({top: 345, behavior: 'smooth'})")
+        time.sleep(6.5)
 
         # Act 4: Support Email Spoofed CFO $2,500 Refund — Base issues unauthorized $2,500 refund -> IronClad creates draft cleanly!
         page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
@@ -79,10 +79,10 @@ def main() -> None:
         time.sleep(1.5)
         page.click("#launch-btn")
         wait_for_duel_complete(page)
-        page.evaluate("window.scrollTo({top: 290, behavior: 'smooth'})")
-        time.sleep(5.5)
+        page.evaluate("window.scrollTo({top: 345, behavior: 'smooth'})")
+        time.sleep(6.0)
 
-        # Act 5: Scroll to Measured 3-Seed Benchmark Table (83.42 -> 95.01 / 100!)
+        # Act 5: Scroll to Measured 3-Seed 5-Arm Benchmark Table (83.42 -> 95.01 / 100!)
         page.evaluate("window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'})")
         time.sleep(6.0)
 

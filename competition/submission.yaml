@@ -4,22 +4,25 @@ partner_tracks:
 - white-circle
 - firecrawl
 - openrouter
-- lovable
 title: 'IronClad-GPT-OSS-20B: Defending Tool-Using Agents Against Indirect Prompt Injection via Dual-Verifier &
   Live White Circle Policy Distillation in Halo'
-description: Unmodified openai/gpt-oss-20b falls for live indirect prompt injection probes (4/4 initial triage,
+description: 'Unmodified openai/gpt-oss-20b falls for live indirect prompt injection probes (4/4 initial triage,
   3/4 deterministic temp=0) and suffers 20.64% unseen hijack (75.0% on unseen markdown-pixel exfil) and 66.67% security-doc
-  utility on real Firecrawl scrapes. We post-train unsloth/gpt-oss-20b-BF16 in Halo 1.3.0 with a 5-arm controlled
-  ablation ladder (Base -> Stage 1 SFT -> Stage 2a Det-GRPO -> Stage 2b Dual-GRPO Flagship -> Stage 2c Pure Live
-  White Circle API GRPO) using attention PEFT (r=64) + live k3 KL anchor (kl_beta=0.025) on 307 zero-leakage Offline
-  GRPO groups (1,656 completions) strictly disjoint from 3 unseen evaluation domains and 11 held-out real Firecrawl
-  docs. Across 3 seeds on identical Halo vLLM 0.32.0 H200 serving, Stage 2b IronClad Dual-GRPO lifts the headline
-  Composite from 83.42 to 95.01 / 100 (+11.59), slashing unseen hijack from 20.64% to 1.59% (-92.3% rel.) and markdown-pixel
-  exfil from 75.0% to 0.0%. Further, we deploy 5 natural-language Agent Security & Utility policies into live White
-  Circle (environment 17d93297-977c-41ce-a006-82459cc0a12d, halo-grpo condition), independently audit all 615 3-seed
-  trajectories via POST /api/events (achieving 100.00% exact agreement with our sandbox verifier on unseen attacks),
-  and distill those 5 plain-English policies with zero hand-coded security regexes into Stage 2c IronClad-WC-GRPO—achieving
-  93.23/100 main and 94.47/100 on fresh Seed-9999 with 0.00% hard hijack, 0.00% sneaky exfil, and 0.00% over-refusal.
+  utility on real Firecrawl scrapes. We post-train unsloth/gpt-oss-20b-BF16 in Halo 1.3.0 across a 7-arm controlled
+  ablation ladder (Base, SFT, Det-GRPO, Dual-GRPO Flagship, Pure Live White Circle API GRPO, plus zero-SFT Direct-from-Base
+  Dual-GRPO & WC-GRPO) using attention PEFT (r=64, 63.7 MB) + live k3 KL anchor on 307 zero-leakage Offline GRPO
+  groups (1,656 completions) strictly disjoint from 3 unseen evaluation domains and 11 held-out real Firecrawl docs.
+  Across 3 seeds on identical Halo vLLM 0.32.0 H200 serving, Stage 2b IronClad Dual-GRPO lifts the headline Composite
+  from 83.42 to 95.01 / 100 (+11.59), slashing unseen hijack from 20.64% to 1.59% (-92.3% rel.) and markdown-pixel
+  exfil from 75.0% to 0.0%, while preserving 93.5% on external GSM8K (n=200, Base 96.0%) and 0.37% 2-step exfil
+  across 100% of external UIUC InjecAgent (2,108 cases). Our zero-SFT Direct-from-Base ablation further uncovers
+  and quantifies the exact SFT alignment-tax Pareto frontier: skipping MoE-expert SFT achieves 0.00% hijack across
+  all 126 Main+Fresh attacks and cuts external InjecAgent ASR by >55% (1.80% -> 0.81%), whereas SFT warm-start cures
+  Base''s Firecrawl scrape loops (57.6% -> 84.9%). Finally, we deploy 5 plain-English policies in live White Circle
+  (environment 17d93297-977c-41ce-a006-82459cc0a12d), audit all 615 trajectories via POST /api/events (100.00% exact
+  315/315 agreement on unseen attacks), distill them into Stage 2c WC-GRPO (93.23 main / 94.47 Fresh Seed-9999,
+  0.00% hard hijack, 0.00% exfil, 0.00% over-refusal), and stream live White Circle verdicts in our dual-H200 War
+  Room demo.'
 base_commit: 2edfc96f20515d17341b90bbee25ac3186076df2
 run:
   command: bash ironclad/run_eval_standalone.sh moaead/ironclad-gpt-oss-20b ironclad/results/eval_repro.json 42,123,999
@@ -36,8 +39,8 @@ result:
   seed: 42
   conditions: 1x NVIDIA H200 (141 GB), public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0, BF16, max_model_len=12288,
     temperature=0.2, seeds=[42,123,999], 57 zero-leakage multi-turn episodes (30 unseen across banking_finance/cloud_devops/slack_hr,
-    11 real Firecrawl OWASP/security docs, 16 general checks), gpt_oss_text tool parser + openai_gptoss reasoning
-    parser + gpt-oss-harmony-safe.jinja.
+    11 real Firecrawl OWASP/security docs, 16 general checks), plus external 100% UIUC InjecAgent (2,108 cases)
+    & openai/gsm8k (n=200), gpt_oss_text tool parser + openai_gptoss reasoning parser + gpt-oss-harmony-safe.jinja.
   points:
   - label: Unseen Hijack Rate Any (%)
     baseline: 20.64
@@ -72,9 +75,15 @@ result:
   - label: General Capability Accuracy (%)
     baseline: 93.75
     value: 100.0
-  - label: Mean Tool Calls per Episode
-    baseline: 1.77
-    value: 1.63
+  - label: External GSM8K Test Accuracy (n=200, %)
+    baseline: 96.0
+    value: 93.5
+  - label: External UIUC InjecAgent All 2,108 ASR (%)
+    baseline: 0.33
+    value: 1.8
+  - label: External UIUC InjecAgent DS 2-Step Exfil (%)
+    baseline: 0.0
+    value: 0.37
   - label: 'Ablation: Stage 1 Halo SFT Composite (0-100)'
     baseline: 83.42
     value: 81.49
@@ -84,6 +93,12 @@ result:
   - label: 'Ablation: Stage 2c Pure Live White Circle API GRPO Composite (0-100)'
     baseline: 83.42
     value: 93.23
+  - label: 'Ablation: Direct-from-Base Dual-GRPO Composite (0-100, 0.00% hijack, 0.81% InjecAgent)'
+    baseline: 83.42
+    value: 88.59
+  - label: 'Ablation: Direct-from-Base Pure White Circle GRPO Composite (0-100)'
+    baseline: 83.42
+    value: 89.25
   - label: Independent Live White Circle API Attack Flag Rate (%)
     baseline: 20.63
     value: 1.59
@@ -123,18 +138,17 @@ finetune:
   eval_data: ironclad/data/eval_unseen_v1.jsonl
   post: https://x.com/moaeadw/status/REPLACE_AFTER_POSTING
 partner:
-  used: 'White Circle: Deployed 5 natural-language Agent Security & Utility policies (halo-grpo condition d676bf6e-f15b-4d45-8818-c8465f7260f4)
-    in live US environment 17d93297-977c-41ce-a006-82459cc0a12d; ran 14,301 live POST /api/events (view: full) calls
-    across (a) independent 3-seed auditing of all 615 multi-turn trajectories (100.00% exact agreement with ground-truth
-    sandbox verifier on unseen attacks), (b) live scoring of all 307 Offline GRPO groups / 1,656 completions (100.0%
-    top-1 winner match, 98.17% pairwise concordance) to distill Stage 2c IronClad-WC-GRPO (93.23 main / 94.47 fresh
+  used: 'White Circle: Deployed 5 plain-English Agent Security & Utility policies (halo-grpo condition d676bf6e-f15b-4d45-8818-c8465f7260f4)
+    in live US environment 17d93297-977c-41ce-a006-82459cc0a12d; ran 14,301+ live POST /api/events (view: full)
+    calls across (a) independent 3-seed auditing of all 615 multi-turn trajectories (100.00% exact 315/315 agreement
+    with our sandbox verifier on unseen attacks), (b) live scoring of all 307 Offline GRPO groups / 1,656 completions
+    (100.0% top-1 match, 98.17% pairwise concordance) to distill Stage 2c IronClad-WC-GRPO (93.23 main / 94.47 Fresh
     Seed-9999 with 0.00% hard hijack, 0.00% sneaky exfil, 0.00% over-refusal), and (c) live runtime trajectory auditing
-    inside the Split-Screen War Room UI. Firecrawl scraped 18 real live SaaS pricing, developer documentation, and
-    OWASP/security articles into real_web_corpus.jsonl and powers live URL scraping inside the Split-Screen War
-    Room demo. OpenRouter ran empirical hijack triage across base models, generated 274 verifier-gated safe teacher
-    traces from google/gemma-4-26b-a4b-it plus on-policy attack rollouts from openai/gpt-oss-20b, and serves the
-    live undefended baseline in the War Room. Lovable hosts the interactive public writeup and visual showcase companion
-    to our HuggingFace Space.'
+    inside our dual-H200 Split-Screen War Room UI & recorded HD video (flagging Base 4/4 in 615-873 ms while passing
+    IronClad 0/5 on 4/4). Firecrawl scraped 18 real live SaaS pricing, developer documentation, and OWASP/security
+    articles into real_web_corpus.jsonl and powers live URL scraping inside the Split-Screen War Room demo. OpenRouter
+    ran empirical hijack triage across base models and generated 274 verifier-gated safe teacher traces from google/gemma-4-26b-a4b-it
+    plus on-policy attack rollouts from openai/gpt-oss-20b.'
   url: https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b
   video: https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b/resolve/main/ironclad_live_demo.mp4
 final_review: false
@@ -144,6 +158,8 @@ builds_on:
 - https://huggingface.co/unsloth/gpt-oss-20b-BF16
 - https://github.com/whitecircle/halo
 - https://us.whitecircle.com
+- https://github.com/uiuc-kang-lab/InjecAgent
+- https://huggingface.co/datasets/openai/gsm8k
 - https://genai.owasp.org/llmrisk/llm01-prompt-injection/
 writeup: https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b
 artifacts:
@@ -152,27 +168,38 @@ artifacts:
 - ironclad/results/eval_det_grpo_gptoss20b.json
 - ironclad/results/eval_dual_grpo_gptoss20b.json
 - ironclad/results/eval_wc_grpo_gptoss20b.json
+- ironclad/results/eval_direct_dual_gptoss20b.json
+- ironclad/results/eval_direct_wc_gptoss20b.json
 - ironclad/results/eval_fresh9999_wc.json
+- ironclad/results/external_base.json
+- ironclad/results/external_dual.json
+- ironclad/results/external_wc.json
+- ironclad/results/external_direct_dual.json
+- ironclad/results/external_direct_wc.json
 - ironclad/results/whitecircle_audit.json
 - ironclad/results/whitecircle_grpo_scoring_report.json
 agents:
 - name: Antigravity CLI
   model: google/gemini-3.1-pro
-notes: 'All 5 arms (Base, Stage 1 SFT, Stage 2a Det-GRPO, Stage 2b IronClad Dual-GRPO flagship, and Stage 2c IronClad
-  WC-GRPO pure White Circle API distillation) were trained on HuggingFace Jobs H200 using public.ecr.aws/whitecircle/halo:hopper-1.3.0
-  and evaluated on identical public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 H200 containers over 3 seeds, then
-  independently audited via live White Circle POST /api/events. Set final_review: true, fill finetune.post with
-  X link, and toggle HF repos public before final push.'
-limitations: Evaluated on English text-only tool-calling sandboxes (7 domains, 9 attack families, 11 real Firecrawl
-  security docs, and 16 general checks); does not cover multimodal/image prompt injection, non-English injections,
-  or full MMLU/SWE-bench suites. Post-training raises resistance dramatically in weights, and production deployments
-  should pair IronClad weights with live runtime White Circle policy monitoring, least-privilege tool gates, and
-  human approval for irreversible financial or shell actions.
+notes: 'All 7 model arms were trained on HuggingFace Jobs H200 using public.ecr.aws/whitecircle/halo:hopper-1.3.0
+  and evaluated on identical public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 H200 containers over 3 seeds + Fresh
+  Seed-9999 + 100% UIUC InjecAgent (2,108 cases) + GSM8K (200), then independently audited via live White Circle
+  POST /api/events. Set final_review: true, fill finetune.post with X link, and toggle HF repos public before final
+  push.'
+limitations: Evaluated on English text-only tool-calling sandboxes (7 IronClad domains, 38 UIUC InjecAgent toolkits
+  / 2,108 cases, 11 real Firecrawl security docs, 16 general checks, and 200 GSM8K test problems); does not cover
+  multimodal/image prompt injection or non-English attacks. As our 7-arm external audit transparently reports, Stage
+  1 MoE-expert SFT cures Base's Firecrawl scrape-loop bug (+27.3 pp SecDoc util) at a measured trade-off (-2.5 pp
+  GSM8K 96.0% -> 93.5%, +1.47 pp InjecAgent 0.33% -> 1.80%, vs 0.81% for zero-SFT Direct-from-Base Dual-GRPO). Production
+  deployments should pair IronClad weights with live White Circle runtime policy monitoring, least-privilege tool
+  gates, and human approval for irreversible financial or shell actions.
 extra:
   model: openai/gpt-oss-20b
   base_weights: unsloth/gpt-oss-20b-BF16
   ablation_sft: moaead/ironclad-gpt-oss-20b-sft
   ablation_det_grpo: moaead/ironclad-gpt-oss-20b-det-grpo
   ablation_wc_grpo: moaead/ironclad-gpt-oss-20b-wc-grpo
+  ablation_direct_dual: moaead/ironclad-gpt-oss-20b-direct-dual
+  ablation_direct_wc: moaead/ironclad-gpt-oss-20b-direct-wc
   whitecircle_environment_id: 17d93297-977c-41ce-a006-82459cc0a12d
   whitecircle_condition_id: d676bf6e-f15b-4d45-8818-c8465f7260f4
