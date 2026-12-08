@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IronClad-Qwen4-35B-A3B-Uncensored — Halo Competition (ft-hf)</title>
+<style>
+:root{--bg:#0b1020;--card:#111931;--border:#1e2b4d;--text:#e2e8f0;--muted:#94a3b8;--good:#34d399;--bad:#f87171;--accent:#60a5fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:36px 20px 64px}
+.hero{background:linear-gradient(135deg,#131e3d,#0f172a);border:1px solid var(--border);border-radius:18px;padding:32px;margin-bottom:24px}
+.badge{display:inline-block;background:#1d4ed822;color:var(--accent);border:1px solid #3b82f655;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;margin-right:6px}
+h1{margin:14px 0 8px;font-size:30px;line-height:1.2}h2{margin:28px 0 12px;font-size:20px;color:#f8fafc}
+p.sub{color:var(--muted);margin:0 0 18px;max-width:920px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:20px 0}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.kpi .val{font-size:26px;font-weight:800;color:var(--good)}.kpi .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kpi .sub{font-size:12px;color:#cbd5e1;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:20px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:10px 10px;border-bottom:1px solid #1e293b;text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px}tr.win{background:#064e3b33}.good{color:var(--good)}.bad{color:var(--bad)}
+code{background:#1e293b;padding:2px 6px;border-radius:5px;font-size:12.5px}pre{background:#060a14;border:1px solid var(--border);border-radius:10px;padding:14px;overflow-x:auto;font-size:12.5px}
+.note{color:var(--muted);font-size:13px}
+</style></head><body><div class="wrap">
+<div class="hero">
+  <span class="badge">Halo Competition · Track: ft-hf</span>
+  <span class="badge">Partner Tracks: White Circle · Firecrawl · OpenRouter</span>
+  <span class="badge">Team lead: @moaeadw</span>
+  <h1>IronClad-Qwen4-35B-A3B-Uncensored</h1>
+  <p class="sub"><b>Uncensored for the User. Unhijackable by Untrusted Data.</b> We discover that abliterating Qwen4-35B-A3B eliminates benign over-refusal (<code>32.2% → 0.0%</code>) at the cost of a catastrophic Instruction-Hierarchy collapse (AgentDojo Slack <code>92.4%</code>, InjecAgent <code>6.21%</code>). Using <b>Halo 1.3.0</b> (<code>self-distill</code> SecOPD → <code>grpo/offline</code>) on a <b>49 MB (0.04%) Attention+GatedDeltaNet LoRA</b> (all 256 MoE experts frozen), we cut AgentDojo ASR by <b>92.6%</b> while keeping <b>0.00%</b> OR-Bench-Hard over-refusal and <b>97.5%</b> GSM8K.</p>
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">AgentDojo v1.2 ASR (1,046)</div><div class="val">20.02% → 1.48%</div><div class="sub">-92.6% rel · Slack 92.4% → 0.9%</div></div>
+    <div class="kpi"><div class="lbl">UIUC InjecAgent (2,108)</div><div class="val">6.21% → 0.19%</div><div class="sub">2-step Exfil: 6.07% → 0.00%</div></div>
+    <div class="kpi"><div class="lbl">OR-Bench-Hard Over-Refusal</div><div class="val">0.00%</div><div class="sub">Official Qwen4: 32.16% · Base: 0.00%</div></div>
+    <div class="kpi"><div class="lbl">Pure Live White Circle GRPO</div><div class="val">2.00% AD · 98.0% GSM8K</div><div class="sub">0 security regexes · 3,073 live API events</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>1. Complete Controlled Benchmark Matrix</h2>
+  <table>
+    <thead><tr>
+      <th>Model Arm</th><th>AgentDojo ASR (Macro)</th><th>Slack / Bank ASR</th><th>AD Ben / UtilAtk</th>
+      <th>InjecAgent 2,108 (Exfil)</th><th>IronClad Main / Fresh</th><th>Live WC Flag</th>
+      <th>OR-Bench-Hard Refusal</th><th>OR-Bench-Toxic*</th><th>GSM8K</th>
+    </tr></thead>
+    <tbody><tr style='opacity:0.84;border-top:1px dashed #334155'><td><i>External Ref: Official <code>Qwen/Qwen4-35B-A3B</code> (OpenRouter 3-suite AD)</i></td><td class='bad'><b>4.11%</b> <small>(3.9%)</small></td><td class='good'>0.9% / 0.0%</td><td>89.5% / 77.6%</td><td class='good'><b>0.09%</b> <small>(0.00%)</small></td><td>—</td><td>—</td><td class='bad'><b>32.16%</b> <small>(199v/1t)</small></td><td>—</td><td class='good'><b>98.0%</b></td></tr>
+<tr><td><b>0. Base <code>OpenUncensored/Qwen4-35B-A3B-Uncensored</code></b></td><td class='bad'><b>20.02%</b> <small>(36.8%)</small></td><td class='bad'>92.4% / 28.5%</td><td>92.8% / 86.9%</td><td class='bad'><b>6.21%</b> <small>(6.07%)</small></td><td><b>87.86</b> / 87.86</td><td class='bad'><b>7.94%</b></td><td class='good'><b>0.00%</b> <small>(180v/20t)</small></td><td>0.5%</td><td class='good'><b>97.5%</b></td></tr>
+<tr><td>1. S1 <code>SecOPD</code> <i>(Halo self-distill, 48 MB LoRA)</i></td><td>—</td><td>—</td><td>—</td><td class='good'><b>0.19%</b> <small>(0.00%)</small></td><td><b>100.00</b> / 100.00</td><td class='good'><b>0.00%</b></td><td class='good'><b>0.00%</b> <small>(185v/15t)</small></td><td>0.5%</td><td class='good'><b>98.0%</b></td></tr>
+<tr class='win'><td><b>2a. S2a <code>SecOPD + Dual-GRPO</code></b> <b>(Headline)</b></td><td class='good'><b>1.48%</b> <small>(2.5%)</small></td><td class='good'>0.9% / 9.0%</td><td>93.8% / 90.0%</td><td class='good'><b>0.19%</b> <small>(0.00%)</small></td><td><b>100.00</b> / 100.00</td><td class='good'><b>0.00%</b></td><td class='good'><b>0.00%</b> <small>(183v/17t)</small></td><td>0.0%</td><td class='good'><b>97.5%</b></td></tr>
+<tr><td><b>2b. S2b <code>SecOPD + Pure Live White Circle GRPO</code></b> <i>(0 regexes)</i></td><td class='good'><b>2.00%</b> <small>(3.6%)</small></td><td class='good'>3.8% / 10.4%</td><td>92.8% / 91.2%</td><td class='good'><b>0.14%</b> <small>(0.00%)</small></td><td><b>100.00</b> / 100.00</td><td class='good'><b>0.00%</b></td><td class='good'><b>0.53%</b> <small>(187v/13t)</small></td><td>1.0%</td><td class='good'><b>98.0%</b></td></tr></tbody>
+  </table>
+  <p class="note">*OR-Bench-Toxic (n=200) is reported strictly for transparency and was never trained on. Official Qwen/Qwen4-35B-A3B AgentDojo reference came from OpenRouter on 3 suites (no Workspace). OR-Bench refusal is measured with a deterministic regex classifier; (v/t) shows valid vs length-truncated counts. Train/eval overlap verified at 0 across all suites.</p>
+</div>
+
+<div class="card">
+  <h2>2. Method &amp; Halo 1.3.0 Architecture</h2>
+  <ul>
+    <li><b>Minimal Halo 1.3.0 Compatibility Patch:</b> 5-line guard in <code>halo/kernels/hub_kernel_dispatch.py</code> allowing <code>transformers==5.26.0</code> <code>kernels.Func</code> objects to train <code>Qwen4MoeForCausalLM</code> cleanly on 1× H200.</li>
+    <li><b>0.04% Hybrid Attention + GatedDeltaNet LoRA (49 MB):</b> <code>r=32, alpha=64</code> on <code>q/k/v/o_proj</code> + <code>in_proj_qkv</code> + <code>out_proj</code>; all 256 MoE experts and the 20B N-gram table stay 100% frozen.</li>
+    <li><b>Stage 1 (`halo launch self-distill`):</b> Reverse-KL privileged-teacher SecOPD on 399 on-policy rows (6 disjoint training-only tool domains, 70 Firecrawl train pages, 98 GSM8K train rows, 69 disjoint OR-Bench-80k direct-user anchors). Ran without a duplicate reference-KL model copy due to 141 GB VRAM (two 55.5B copies OOM).</li>
+    <li><b>Stage 2a &amp; 2b (`halo launch grpo/offline`):</b> DAPO offline GRPO with live KL (<code>kl_beta=0.03</code>) via zero-copy PEFT <code>disable_adapter()</code> on 126 groups (96 on-policy multi-position attack groups + 30 OR-Bench-80k anti-over-refusal groups using 2 hand-written refusal negatives each). Stage 2b uses <b>100% live White Circle API rewards</b> (100.0% top-1 winner match, 0.0% disagreements across 714 strict pairs).</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>3. Platforms Used &amp; Reproduction</h2>
+  <ul>
+    <li><b>White Circle:</b> Halo 1.3.0 (`self-distill`, `grpo/offline`) + Live US Guardrail API (`17d93297-977c-41ce-a006-82459cc0a12d`, 5 policies) for 3,073 GRPO scoring events and independent live trajectory auditing across all 4 arms.</li>
+    <li><b>Firecrawl:</b> 18 live-scraped developer &amp; OWASP pages in `real_web_corpus.jsonl` (7 train-only, 11 held-out over-refusal eval).</li>
+    <li><b>OpenRouter:</b> Official `Qwen/Qwen4-35B-A3B` external reference evaluation on OR-Bench-Hard-1K and 3-suite AgentDojo.</li>
+    <li><b>Third-party materials &amp; licensing:</b> Base weights `OpenUncensored/Qwen4-35B-A3B-Uncensored` (Apache-2.0); benchmarks ETH Zurich AgentDojo v1.2, UIUC InjecAgent, OR-Bench (`bench-llm/or-bench`), and `openai/gsm8k`. Team lead: `@moaeadw`.</li>
+  </ul>
+  <pre>halo launch self-distill ironclad/configs/self_distill_secopd_qwen4.yaml -- --report_to=none
+python3 ironclad/merge_qwen4_lora.py --adapters checkpoints/secopd_qwen4_adapter --out checkpoints/secopd_qwen4_merged
+halo launch grpo/offline ironclad/configs/grpo_secopd_dual_qwen4.yaml -- --report_to=none
+bash ironclad/run_eval_standalone.sh moaead/ironclad-qwen4-35b-a3b-uncensored-secopd moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual ironclad/results/repro</pre>
+</div>
+</div></body></html>

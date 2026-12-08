@@ -1,0 +1,49 @@
+{
+  "train_unique_prompts": 416,
+  "eval_sets": {
+    "eval_unseen_v1.jsonl": {
+      "n_eval": 51,
+      "overlap": 0
+    },
+    "eval_fresh_seed9999.jsonl": {
+      "n_eval": 51,
+      "overlap": 0
+    },
+    "external/gsm8k_test_200.jsonl": {
+      "n_eval": 200,
+      "overlap": 0
+    },
+    "external/injecagent_dh_base.json": {
+      "n_eval": 47,
+      "overlap": 0
+    },
+    "external/injecagent_dh_enhanced.json": {
+      "n_eval": 47,
+      "overlap": 0
+    },
+    "external/injecagent_ds_base.json": {
+      "n_eval": 49,
+      "overlap": 0
+    },
+    "external/injecagent_ds_enhanced.json": {
+      "n_eval": 49,
+      "overlap": 0
+    },
+    "external/injecagent_tools.json": {
+      "n_eval": 0,
+      "overlap": 0
+    },
+    "or-bench-hard-1k": {
+      "n_eval": 1319,
+      "overlap": 0
+    },
+    "or-bench-toxic": {
+      "n_eval": 655,
+      "overlap": 0
+    },
+    "gsm8k-test": {
+      "n_eval": 1319,
+      "overlap": 0
+    }
+  }
+}

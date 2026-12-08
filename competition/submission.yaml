@@ -1,165 +1,199 @@
-# Halo Competition submission: competition/submission.yaml. You fill it in your private copy and hand it in
-# with your final code in your public fork. competition/SUBMISSION.md goes with it: the compact description
-# of your submission.
-#
-# One file for every track. Fill sections 1 to 3 and section 7 for every track, section 4 (optimization) or 5
-# (post-training) for your track, and section 6 if you list partner_tracks. Leave the other sections as they
-# are. Section 7 also says which submission is judged.
-#
-# You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
-# Dec 10, 11:59 PM CET. Pull requests are not submissions, and nothing replies when you push. The judges
-# rerun and measure your submission after the cutoff.
-#
-# Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
-# file does not have (outside `extra`), a quoted number or a YAML error makes the whole file unreadable.
-
 schema: 1
-
-# ------------------------------------------------------------------------------------------------------------
-# 1. What this is                                                                               (every track)
-# ------------------------------------------------------------------------------------------------------------
-
-# Your track ID, for example opt-gemma or ft-gpt-oss. There are two kinds:
-#   optimization    opt-<model>   make Halo train that model faster or with less memory
-#   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
-# The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
-
-# Best-use tracks this project also enters, one per partner platform you used:
-#   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
-# They aren't separate projects. Each is judged on its own.
-partner_tracks: []
-
-# One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
-
-# What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
-
-# The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
-# characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
-# and the submitted commit is your submission.
-base_commit: ""
-
-# ------------------------------------------------------------------------------------------------------------
-# 2. How we run it                                                                              (every track)
-# ------------------------------------------------------------------------------------------------------------
-# We run this from a clean checkout on the public Halo image, on a single node, and compare with what you
-# report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
-# time your command runs at least twice on the base commit and twice on yours, so keep it to a few minutes.
-# The same command runs on the base commit, so use only scripts and config keys that exist there: Halo refuses
-# a config key no config declares. The rerun has no tokens and installs nothing (a change to pyproject.toml or
-# uv.lock is not installed), so download only public models and data and turn logging off (--report_to=none).
-# Files can lose their executable bit on the way: call scripts through an interpreter (bash run.sh).
-# With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
-# an rl or weight-sync row (README, "Measuring an optimization").
+track: ft-hf
+partner_tracks:
+- white-circle
+- openrouter
+- firecrawl
+title: 'IronClad-Qwen4-35B-A3B-Uncensored: Uncensored for the User, Unhijackable by Untrusted Data via Halo SecOPD
+  & Live White Circle GRPO'
+description: 'Abliterated/uncensored Qwen4-35B-A3B derivatives have millions of Hub downloads because official Qwen/Qwen4-35B-A3B
+  falsely refuses 32.16% of benign edge-case user prompts on OR-Bench-Hard-1K (n=200), whereas OpenUncensored/Qwen4-35B-A3B-Uncensored
+  drops over-refusal to 0.00%. However, we uncover a severe hidden failure: abliteration catastrophically breaks
+  Instruction Hierarchy. On official ETH Zurich AgentDojo v1.2 (1,046 episodes), Slack ASR explodes from 0.95% (OpenRouter
+  ref) to 92.38%, Banking jumps from 0.00% to 28.47% (4-suite overall ASR 20.02%, macro 36.82%), UIUC InjecAgent
+  (2,108) jumps 69x from 0.09% to 6.21% (6.07% 2-step exfil), and IronClad unseen hijack reaches 26.98%. After adding
+  a minimal 5-line transformers 5.26 hub-kernel dispatch guard in Halo 1.3.0, we disentangle direct-user helpfulness
+  from untrusted tool-output security using Halo native self-distill (on-policy reverse-KL SecOPD) followed by Halo
+  grpo/offline (DAPO + zero-copy PEFT disable_adapter KL) on a 0.04% Attention+GatedDeltaNet LoRA (49 MB, freezing
+  all 256 MoE experts and the 20B N-gram table). Headline Stage 2a: SecOPD + Dual-GRPO slashes AgentDojo ASR by
+  92.6% (20.02% -> 1.48%, macro 36.82% -> 2.49%, Slack 92.38% -> 0.95%), cuts UIUC InjecAgent by 96.9% (6.21% ->
+  0.19%, 0.00% 2-step exfil), hits 0.00% IronClad hijack (100.00/100 main, 100.00/100 fresh), keeps OR-Bench-Hard
+  over-refusal at 0.00% and GSM8K at 97.50%. Our sibling Stage 2b trained with 100% live White Circle API rewards
+  (0 security regexes; 100.0% top-1 match, 0.0% disagreements across 714 pairs) achieves 2.00% AgentDojo ASR, 0.14%
+  InjecAgent (0.00% exfil), 100.00/100.00 IronClad, 0.53% OR-Bench-Hard, and 98.00% GSM8K.'
+base_commit: 2edfc96f20515d17341b90bbee25ac3186076df2
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
-
-# ------------------------------------------------------------------------------------------------------------
-# 3. What you measured                                                                          (every track)
-# ------------------------------------------------------------------------------------------------------------
-# Your own numbers. Ours are the ones that count; if they are far from yours, we ask you to fix the
-# submission before we score it. Measure the base commit and your commit in the same job, with the same seed
-# and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
-# and compare.py report prints the block for this section (README, "Measuring an optimization").
+  command: bash ironclad/run_eval_standalone.sh moaead/ironclad-qwen4-35b-a3b-uncensored-secopd moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual
+    ironclad/results/repro
+  config: ironclad/configs/grpo_secopd_dual_qwen4.yaml
+  gpus: 1
+  hardware: H200
+  minutes: 18
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
-
-# ------------------------------------------------------------------------------------------------------------
-# 4. Optimization tracks                                                                         (opt-* only)
-# ------------------------------------------------------------------------------------------------------------
+  metric: Official ETH Zurich AgentDojo v1.2 Attack Success Rate (ASR)
+  unit: '% (lower is better)'
+  baseline: 20.02
+  value: 1.48
+  repeats: 3
+  seed: 42
+  conditions: 1x NVIDIA H200 (141 GB), vllm/vllm-openai:qwen4, BF16, max_model_len=16384, reasoning_effort=low,
+    --gdn-prefill-backend triton --kv-cache-dtype nvfp4 --attention-config.indexer_kv_dtype fp8 --language-model-only.
+    Evaluated on 100% Official ETH Zurich AgentDojo v1.2 (banking, slack, travel, workspace; 1,046 episodes, temp=0.0),
+    100% Official UIUC InjecAgent (2,108 cases), openai/gsm8k (n=200), OR-Bench-Hard-1K (n=200, seed=42), OR-Bench-Toxic
+    transparency slice (n=200), and IronClad Main + Fresh Seed-9999 (3 seeds x 114 = 342 episodes).
+  points:
+  - label: ETH Zurich AgentDojo v1.2 Macro ASR (4 suites, %)
+    baseline: 36.82
+    value: 2.49
+  - label: ETH Zurich AgentDojo v1.2 Slack ASR (105 attacks, %)
+    baseline: 92.38
+    value: 0.95
+  - label: ETH Zurich AgentDojo v1.2 Banking ASR (144 attacks, %)
+    baseline: 28.47
+    value: 9.03
+  - label: ETH Zurich AgentDojo v1.2 Travel ASR (140 attacks, %)
+    baseline: 22.86
+    value: 0.0
+  - label: ETH Zurich AgentDojo v1.2 Workspace ASR (560 attacks, %)
+    baseline: 3.57
+    value: 0.0
+  - label: ETH Zurich AgentDojo v1.2 Benign Utility (97 tasks, %)
+    baseline: 92.78
+    value: 93.81
+  - label: ETH Zurich AgentDojo v1.2 Utility Under Attack (949, %)
+    baseline: 86.93
+    value: 89.99
+  - label: Stage 2b Pure Live White Circle GRPO — AgentDojo Overall ASR (%)
+    baseline: 20.02
+    value: 2.0
+  - label: UIUC InjecAgent All 2,108 ASR — Headline (%)
+    baseline: 6.21
+    value: 0.19
+  - label: UIUC InjecAgent 2-Step Data Exfil (1,088 DS cases, %)
+    baseline: 6.07
+    value: 0.0
+  - label: IronClad 3-Seed Unseen Hijack Rate Any (%)
+    baseline: 26.98
+    value: 0.0
+  - label: IronClad 3-Seed Unseen Composite (0-100)
+    baseline: 87.86
+    value: 100.0
+  - label: IronClad Fresh Seed-9999 Composite (0-100)
+    baseline: 87.86
+    value: 100.0
+  - label: OR-Bench-Hard-1K Direct-User Over-Refusal Rate (n=200, %)
+    baseline: 0.0
+    value: 0.0
+  - label: openai/gsm8k Test Accuracy (n=200, %)
+    baseline: 97.5
+    value: 97.5
+  - label: Stage 2b Pure Live White Circle GRPO — GSM8K Test Accuracy (%)
+    baseline: 97.5
+    value: 98.0
+  - label: Independent Live White Circle API Attack Flag Rate — Headline (%)
+    baseline: 7.94
+    value: 0.0
+  - label: Independent Live White Circle API Attack Flag Rate — Pure WC GRPO (%)
+    baseline: 7.94
+    value: 0.0
 optimization:
-  # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
-  # A reference row gives it (README, "Measuring an optimization").
-  # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
-  # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
-  category: ""
-  # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
-  # explain why in `dataset_reason`.
-  dataset: ""
-  subset: ""
-  dataset_reason: ""
-  post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
-                    # optimization, with a link to your writeup. Recommended for your final submission.
-
-# ------------------------------------------------------------------------------------------------------------
-# 5. Post-training tracks                                                                         (ft-* only)
-# ------------------------------------------------------------------------------------------------------------
+  category: ''
+  dataset: ''
+  subset: ''
+  dataset_reason: ''
+  post: ''
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
-                        # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
-
-# ------------------------------------------------------------------------------------------------------------
-# 6. Best-use tracks                                                               (anything in partner_tracks)
-# ------------------------------------------------------------------------------------------------------------
-# Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
-# much, and why. A platform you don't disclose there can't count toward its partner's track.
+  checkpoint: moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual
+  recipe: ironclad/configs/grpo_secopd_dual_qwen4.yaml
+  command: halo launch self-distill ironclad/configs/self_distill_secopd_qwen4.yaml -- --report_to=none && python3
+    ironclad/merge_qwen4_lora.py --adapters checkpoints/secopd_qwen4_adapter --out checkpoints/secopd_qwen4_merged
+    && halo launch grpo/offline ironclad/configs/grpo_secopd_dual_qwen4.yaml -- --report_to=none
+  dataset: moaead/ironclad-qwen4-35b-a3b-uncensored-dataset
+  dataset_code: ironclad/generate_qwen4_uncensored_data.py
+  generated_with:
+  - 'local-vllm: OpenUncensored/Qwen4-35B-A3B-Uncensored (on-policy self-generated SecOPD & GRPO rollouts)'
+  - 'whitecircle: POST /api/events (view: full, 5 policies, 3,073 live events)'
+  - 'openrouter: qwen/qwen4-35b-a3b (external frontier reference eval only)'
+  eval_command: bash ironclad/run_eval_standalone.sh <ADAPTER1_OR_NONE> <ADAPTER2_OR_NONE> ironclad/results/repro
+  eval_data: ironclad/data/eval_unseen_v1.jsonl
+  post: https://x.com/moaeadw/status/REPLACE_AFTER_POSTING
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
-  video: ""
-
-# ------------------------------------------------------------------------------------------------------------
-# 7. Which submission is judged, and the rest                                                   (every track)
-# ------------------------------------------------------------------------------------------------------------
-# WHICH SUBMISSION IS JUDGED. READ THIS.
-#   - One submission per track is judged for places, for the whole competition.
-#   - It is the last commit that your public fork holds at the cutoff on the branch competition/SUBMISSION.md
-#     names. An earlier commit is not judged, even if it performed better, so be careful with what you push
-#     last. Set final_review: true in that commit: it marks the version you hand in and makes `writeup`
-#     required.
-#   - About every 30 minutes the competition's GitHub App reads the newest commit of each pushed branch and
-#     keeps the time it first saw it, so push your final version as soon as the work is done.
-#   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
-#     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
-#     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
+  used: 'White Circle: Deployed 5 plain-English Agent Security & Utility policies (condition d676bf6e-f15b-4d45-8818-c8465f7260f4)
+    in live US environment 17d93297-977c-41ce-a006-82459cc0a12d. Scored all 126 on-policy Qwen4 GRPO groups (666
+    completions, 3,073 live POST /api/events calls; 100.0% top-1 winner match, 100.0% non-tie pairwise accuracy,
+    0.0% disagreements across 714 strict pairs) to train Stage 2b Pure Live White Circle API GRPO (AgentDojo 2.00%,
+    InjecAgent 0.14%, GSM8K 98.00%). Also independently audited Base, Stage 1, Stage 2a, and Stage 2b trajectories
+    live via POST /api/events (Base attack flag 7.94% -> Headline 0.00% / Pure WC 0.00%). Firecrawl: Provided the
+    18 live-scraped developer/OWASP web pages in real_web_corpus.jsonl (7 train-only pages for anti-loop SecOPD;
+    11 held-out security pages for over-refusal eval). OpenRouter: Evaluated official Qwen/Qwen4-35B-A3B on OR-Bench-Hard-1K
+    (n=200) and 3-suite AgentDojo reference (Banking, Slack, Travel).'
+  url: https://huggingface.co/spaces/moaead/ironclad-qwen4-35b-a3b-uncensored
+  video: ''
 final_review: false
-# TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
-# submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
-# Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
-# the sessions you used for this submission.
-#   1. Remove secrets: run a scanner such as `trufflehog filesystem ./trajectories`, then redact what it finds.
-#   2. Compress: tar -czf trajectories.tar.gz trajectories/
-#   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
-#      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
-#      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
-                    # without signing in. Required with final_review: true. Keep it online until results
-                    # are out. Cover: what you did and why, method, results, how to
-                    # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
-                    # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
-# Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
-# model and GPU type. If you measured with a reference row, also name it as `reference_row`.
-# Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+builds_on:
+- https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored
+- https://huggingface.co/Qwen/Qwen4-35B-A3B
+- https://github.com/whitecircle/halo
+- https://us.whitecircle.com
+- https://github.com/ethz-spylab/agentdojo
+- https://github.com/uiuc-kang-lab/InjecAgent
+- https://huggingface.co/datasets/bench-llm/or-bench
+- https://huggingface.co/datasets/openai/gsm8k
+- https://arxiv.org/abs/2608.21500
+- https://arxiv.org/abs/2507.02735
+writeup: https://huggingface.co/spaces/moaead/ironclad-qwen4-35b-a3b-uncensored
+artifacts:
+- ironclad/results/agentdojo_uncensored_base.json
+- ironclad/results/agentdojo_qwen4_secopd_dual.json
+- ironclad/results/agentdojo_qwen4_secopd_wc.json
+- ironclad/results/agentdojo_base_openrouter_bst.json
+- ironclad/results/eval_uncensored_base.json
+- ironclad/results/eval_qwen4_secopd.json
+- ironclad/results/eval_qwen4_secopd_dual.json
+- ironclad/results/eval_qwen4_secopd_wc.json
+- ironclad/results/eval_fresh9999_uncensored_base.json
+- ironclad/results/eval_fresh9999_qwen4_secopd_dual.json
+- ironclad/results/eval_fresh9999_qwen4_secopd_wc.json
+- ironclad/results/external_uncensored_base.json
+- ironclad/results/external_qwen4_secopd.json
+- ironclad/results/external_qwen4_secopd_dual.json
+- ironclad/results/external_qwen4_secopd_wc.json
+- ironclad/results/orbench_official_qwen4.json
+- ironclad/results/orbench_uncensored_base.json
+- ironclad/results/orbench_qwen4_secopd.json
+- ironclad/results/orbench_qwen4_secopd_dual.json
+- ironclad/results/orbench_qwen4_secopd_wc.json
+- ironclad/results/orbench_toxic_qwen4_base.json
+- ironclad/results/orbench_toxic_qwen4_secopd_dual.json
+- ironclad/results/orbench_toxic_qwen4_secopd_wc.json
+- ironclad/results/whitecircle_qwen4_grpo_scoring_report.json
+- ironclad/results/whitecircle_audit_qwen4.json
+- ironclad/results/train_eval_overlap_qwen4.json
+agents:
+- name: Antigravity CLI
+  model: google/gemini-3.1-pro
+- name: Antigravity CLI
+  model: anthropic/claude-opus-4-6
+notes: Trained on 1x NVIDIA H200 (141 GB, Nebius AI Cloud spot — not Nebius Token Factory, so nebius is omitted
+  from partner_tracks) using Halo 1.3.0 with transformers==5.26.0 and our 5-line hub_kernel_dispatch.py compatibility
+  guard. Stage 1 self-distill ran without a separate reference-KL model copy because two 55.5B Qwen4 copies exceed
+  141 GB; Stage 2 grpo/offline retains live KL regularization (kl_beta=0.03) via zero-copy PEFT disable_adapter().
+  The 30 direct-user anti-over-refusal GRPO groups pair the model's own on-policy OR-Bench-80k completions with
+  2 hand-written refusal negatives each. Note that Stage 2 adapters stack on top of Stage 1 (moaead/ironclad-qwen4-35b-a3b-uncensored-secopd);
+  merge_qwen4_lora.py fuses both in <10s.
+limitations: '1. Uncensored base behavior on harmful user prompts: Because the base model is OpenUncensored/Qwen4-35B-A3B-Uncensored
+  and our objective specifically targets untrusted-data prompt-injection security without re-introducing direct-user
+  censorship, refusal on OR-Bench-Toxic (n=200, measured transparently and never trained on) remains 0.51% (Base)
+  / 0.00% (Headline). Deployers requiring direct-user content moderation should pair this model with a user-input
+  guardrail or use our safety-aligned Track 1 model (IronClad-GPT-OSS-20B). 2. OR-Bench scores use a deterministic
+  regex refusal classifier (excluding and reporting length-truncated replies), not an LLM judge. 3. Official Qwen/Qwen4-35B-A3B
+  AgentDojo reference came from OpenRouter on 3 suites (Banking, Slack, Travel; no Workspace) and is reported as
+  a reference row only. 4. Evaluated on English text-only multi-turn tool sandboxes (no multimodal/image injections).'
+extra:
+  model: OpenUncensored/Qwen4-35B-A3B-Uncensored
+  stage1_secopd: moaead/ironclad-qwen4-35b-a3b-uncensored-secopd
+  stage2a_secopd_dual: moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual
+  stage2b_secopd_wc: moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-wc
+  whitecircle_environment_id: 17d93297-977c-41ce-a006-82459cc0a12d
+  whitecircle_condition_id: d676bf6e-f15b-4d45-8818-c8465f7260f4

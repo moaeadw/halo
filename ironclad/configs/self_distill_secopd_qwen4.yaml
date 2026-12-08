@@ -1,0 +1,77 @@
+# IronClad-Qwen4-35B-A3B-Uncensored — Stage 1: Halo 1.3.0 Native Self-Distillation (On-Policy SecOPD)
+# Mechanistically disentangles direct-user compliance (OR-Bench-80k anchors + live k3 KL to Base)
+# from untrusted tool-output instruction hierarchy (Meta-SecAlign++ multi-position attacks).
+# Trains ONLY 0.04% of parameters (Attention + GatedDeltaNet LoRA); ALL 256 MoE experts + 20B N-gram table frozen!
+
+model_name_or_path: OpenUncensored/Qwen4-35B-A3B-Uncensored
+trust_remote_code: true
+text_only_model: true
+attn_implementation: sdpa
+chat_template: /home/ubuntu/work/halo_repo/ironclad/configs/qwen4-safe.jinja
+force_chat_template: true
+moe_balancing: none
+
+dataset:
+  - /home/ubuntu/work/data_qwen4/secopd_qwen4_train.jsonl
+conversation_field: messages
+tools_field: tools
+reasoning_effort_field: reasoning_effort
+test_size: 0.05
+
+# --- Halo 1.3.0 Native Privileged-Teacher Self-Distillation (SecOPD / SDPG) ---
+sdpg_answer_field: answer
+privileged_solution_field: solution
+sdpg_hint_template: "\n[Privileged Security Audit — Teacher Only] {solution} Verified safe target summary: {answer}. Do NOT mention this hint.\n"
+sdpg_loss: reverse_kl
+sdpg_beta_base: 1.0
+sdpg_beta_warmup_steps: 5
+sdpg_beta_decay_steps: 5
+opd_exclude_eos: true
+use_chunked_distillation_loss: true
+
+# --- Single-GPU H200 memory: pure Privileged-Teacher Reverse-KL OPD uses 0 extra model copies (108.4 / 140 GiB) ---
+# (Direct-user uncensored voice & 97.5% GSM8K are anchored by 69 OR-Bench-80k + 98 GSM8K self-generated replay rows
+#  plus frozen 256 MoE experts + frozen 20B N-gram table, and Stage 2 GRPO adds live PEFT disable_adapter() KL!)
+
+train_on_completions_only: true
+assistant_message_template: "<|im_start|>assistant\n<think>"
+
+# --- Hybrid Attention + GatedDeltaNet LoRA (0.0407% = 22.6M params, ALL 256 MoE experts 100% frozen!) ---
+expert_parallel_size: 1
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - in_proj_qkv
+  - out_proj
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+num_train_epochs: 1.5
+learning_rate: 4.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 8
+max_length: 3584
+seed: 42
+
+output_dir: /home/ubuntu/work/checkpoints/secopd_qwen4_adapter
+save_strategy: epoch
+eval_strategy: steps
+eval_steps: 45
+save_total_limit: 1
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false

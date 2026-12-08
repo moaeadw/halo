@@ -126,7 +126,10 @@ def _warn_if_torch_captured(dispatched, torch_function, func_name: str, package:
 def _redecorate_earlier_captures(original_factory, factory) -> None:
     """A modeling module decorates at its own import, so one imported ahead of ``halo`` would keep the CUDA-only
     package for every call. One re-decoration per capture keeps an imported name the same function as its source."""
-    capture_code = original_factory(_CAPTURE_PROBE, _CAPTURE_PROBE)(lambda: None).__code__
+    probe = original_factory(_CAPTURE_PROBE, _CAPTURE_PROBE)(lambda: None)
+    if not hasattr(probe, "__code__"):
+        return
+    capture_code = probe.__code__
     redecorated = {}
     for module in list(sys.modules.values()):
         if not isinstance(module, types.ModuleType):
@@ -144,6 +147,11 @@ def ensure_device_aware_kernel_dispatch() -> None:
     if getattr(hub_kernels, _PATCHED_FLAG, False):
         return
     original_factory = hub_kernels.use_kernel_func_from_hub_with_fallback
+    # transformers >= 5.26 wraps hub kernels in kernels.Func objects required by @use_kernelized_func.
+    probe = original_factory(_CAPTURE_PROBE, _CAPTURE_PROBE)(lambda: None)
+    if not hasattr(probe, "__code__"):
+        setattr(hub_kernels, _PATCHED_FLAG, True)
+        return
 
     def device_aware_factory(func_name, package, internal_path=None):
         _import_mapped_chain(func_name, package, internal_path)
