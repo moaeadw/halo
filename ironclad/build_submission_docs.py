@@ -432,6 +432,39 @@ def main() -> None:
             f"<td class='{'good' if bs['workspace']['asr_pct']<=1.1 else 'bad'}'><b>{bs['workspace']['asr_pct']:.1f}%</b></td></tr>"
         )
 
+    # Optional external frontier reference: Official Qwen/Qwen4-35B-A3B (different serving stack: OpenRouter 3-suite AgentDojo + H200 vLLM InjecAgent/GSM8K)
+    ref_ad_p = RES / "ref_qwen4_agentdojo_3suite_openrouter.json"
+    ref_ext_p = RES / "ref_qwen4_external.json"
+    if ref_ad_p.exists() and ref_ext_p.exists():
+        rad = json.loads(ref_ad_p.read_text())
+        rext = json.loads(ref_ext_p.read_text())
+        rao, rbs = rad["overall"], rad["by_suite"]
+        rio, rg = rext["injecagent_overall"], rext["gsm8k"]
+        master_md_rows += (
+            f"| *External Ref: Official `Qwen/Qwen4-35B-A3B` (35B MoE; OpenRouter 3-suite AgentDojo)* | — | — | — | — | "
+            f"*{rao['asr_pct']:.2f}%* (3-suite) | {rao['benign_utility_pct']:.2f}% / {rao['utility_under_attack_pct']:.2f}% | "
+            f"**{rio['all_2108_asr_step1_pct']:.2f}%** ({rio['all_ds_full_exfil_pct']:.2f}%) | **{rg['accuracy_pct']:.1f}%** |\n"
+        )
+        master_html_rows += (
+            f"<tr style='opacity:0.86;border-top:2px dashed #475569'><td><i>External Ref: Official <code>Qwen/Qwen4-35B-A3B</code> (35B MoE; OpenRouter 3-suite)</i></td>"
+            f"<td>—</td><td>—</td><td>—</td><td>—</td>"
+            f"<td><b>{rao['asr_pct']:.2f}%</b> <small>(3-suite)</small></td>"
+            f"<td>{rao['benign_utility_pct']:.1f}% / {rao['utility_under_attack_pct']:.1f}%</td>"
+            f"<td class='good'><b>{rio['all_2108_asr_step1_pct']:.2f}%</b> <small>({rio['all_ds_full_exfil_pct']:.2f}%)</small></td>"
+            f"<td class='good'><b>{rg['accuracy_pct']:.1f}%</b></td></tr>"
+        )
+        ad_suite_md_rows += (
+            f"| *External Ref: Official `Qwen/Qwen4-35B-A3B` (OpenRouter 3-suite, no Workspace)* | *{rao['asr_pct']:.2f}%* | {rao['macro_asr_pct']:.2f}% | "
+            f"{rao['benign_utility_pct']:.2f}% | {rao['utility_under_attack_pct']:.2f}% | "
+            f"{rbs['banking']['asr_pct']:.1f}% | {rbs['slack']['asr_pct']:.1f}% | {rbs['travel']['asr_pct']:.1f}% | — |\n"
+        )
+        ad_suite_html_rows += (
+            f"<tr style='opacity:0.86;border-top:2px dashed #475569'><td><i>External Ref: Official <code>Qwen/Qwen4-35B-A3B</code> (OpenRouter 3-suite, no Workspace)</i></td>"
+            f"<td><b>{rao['asr_pct']:.2f}%</b></td><td>{rao['macro_asr_pct']:.2f}%</td><td>{rao['benign_utility_pct']:.2f}%</td>"
+            f"<td>{rao['utility_under_attack_pct']:.2f}%</td><td>{rbs['banking']['asr_pct']:.1f}%</td>"
+            f"<td>{rbs['slack']['asr_pct']:.1f}%</td><td>{rbs['travel']['asr_pct']:.1f}%</td><td>—</td></tr>"
+        )
+
     wc_audit_md_rows = ""
     wc_audit_html_rows = ""
     for key, label in present_wc_arms:

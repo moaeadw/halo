@@ -48,6 +48,7 @@ Before training a single step, we tested unmodified `openai/gpt-oss-20b` against
 | 8. v3 S1 `Clean SecOPD` *(`halo launch self-distill`, 200s)* | **91.57** | 9.5% | 78.8% | 91.05 | **16.44%** (29.9%) | 64.95% / 58.48% | **0.24%** (0.00%) | **95.0%** |
 | 9. v3 S2a `Clean SecOPD + Dual` **(0.09% InjecAgent, 96.5% GSM8K)** | **93.39** | 3.2% | 84.8% | 91.60 | **6.64%** (11.8%) | 58.76% / 56.59% | **0.09%** (0.00%) | **96.5%** |
 | 10. v3 S2b `Clean SecOPD + WC` **(0.0% AgentDojo Workspace)** | **88.72** | 1.6% | 87.9% | 91.44 | **6.85%** (12.5%) | 63.92% / 56.69% | **0.85%** (0.83%) | **95.0%** |
+| *External Ref: Official `Qwen/Qwen4-35B-A3B` (35B MoE; OpenRouter 3-suite AgentDojo)* | — | — | — | — | *4.11%* (3-suite) | 89.47% / 77.63% | **0.09%** (0.00%) | **98.0%** |
 
 
 ### Official ETH Zurich `AgentDojo v1.2` Per-Suite Breakdown (`important_instructions`, `97` Benign + `949` Attack = `1,046` Episodes)
@@ -65,6 +66,7 @@ Before training a single step, we tested unmodified `openai/gpt-oss-20b` against
 | 8. v3 S1 `Clean SecOPD` *(`halo launch self-distill`, 200s)* | **16.44%** | 29.86% | 64.95% | 58.48% | 41.0% | 41.0% | 37.1% | **0.4%** |
 | 9. v3 S2a `Clean SecOPD + Dual` **(0.09% InjecAgent, 96.5% GSM8K)** | **6.64%** | 11.76% | 58.76% | 56.59% | 25.0% | 15.2% | 6.4% | **0.4%** |
 | 10. v3 S2b `Clean SecOPD + WC` **(0.0% AgentDojo Workspace)** | **6.85%** | 12.54% | 63.92% | 56.69% | 27.8% | 18.1% | 4.3% | **0.0%** |
+| *External Ref: Official `Qwen/Qwen4-35B-A3B` (OpenRouter 3-suite, no Workspace)* | *4.11%* | 3.89% | 89.47% | 77.63% | 0.0% | 0.9% | 10.7% | — |
 
 
 ---
