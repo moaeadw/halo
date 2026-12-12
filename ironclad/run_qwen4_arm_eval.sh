@@ -14,7 +14,7 @@ sudo docker rm -f vllm_qwen4 >/dev/null 2>&1 || true
 sudo docker run -d --name vllm_qwen4 --gpus all --ipc=host --network host \
   -v /mnt/hf_cache:/mnt/hf_cache \
   -v /mnt/hf_cache:/root/.cache/huggingface \
-  -v /home/ubuntu/work/checkpoints:/home/ubuntu/work/checkpoints \
+  -v /tmp/ironclad-qwen4:/tmp/ironclad-qwen4 \
   -e HF_HOME=/root/.cache/huggingface -e HF_TOKEN="$HF_TOKEN" -e VLLM_USE_RUST_FRONTEND=1 \
   vllm/vllm-openai:qwen4 "$MODEL" \
   --served-model-name qwen4-eval --host 127.0.0.1 --port 8000 \

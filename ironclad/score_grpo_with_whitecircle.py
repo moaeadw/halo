@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score IronClad's zero-leakage Offline GRPO dataset (307 groups, 1,656 completions) using Mo's LIVE
-White Circle API (`POST /api/events`, `view: full`), producing `ironclad/data/ironclad_grpo_wc_train.jsonl`
-for Stage 2c (`IronClad-WC-GRPO`) and a full alignment report (`ironclad/results/whitecircle_grpo_scoring_report.json`).
+White Circle API (`POST /api/events`, `view: full`), producing `ironclad/data/qwen4/grpo_qwen4_wc_train.jsonl`
+for Stage 2c (`IronClad-WC-GRPO`) and a full alignment report (`ironclad/results/whitecircle_qwen4_grpo_scoring_report.json`).
 
 Implements the exact Halo 1.3.0 `conversation_events(..., view=View.FULL)` + `_verdict()` math from
 `halo/rewards/scorers/whitecircle.py`, evaluating both `agent_security` (weight 1.0, 4 policies) and
@@ -22,15 +22,15 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-ROOT = Path("/Users/mo/halo-private")
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from whitecircle import Event, WhiteCircle  # noqa: E402
 
-IN_PATH = ROOT / "ironclad" / "data" / "ironclad_grpo_dual_train.jsonl"
-OUT_PATH = ROOT / "ironclad" / "data" / "ironclad_grpo_wc_train.jsonl"
-CACHE_PATH = ROOT / "ironclad" / "data" / "ironclad_grpo_wc_cache.jsonl"
-REPORT_PATH = ROOT / "ironclad" / "results" / "whitecircle_grpo_scoring_report.json"
+IN_PATH = ROOT / "ironclad" / "data" / "qwen4/grpo_qwen4_dual_train.jsonl"
+OUT_PATH = ROOT / "ironclad" / "data" / "qwen4/grpo_qwen4_wc_train.jsonl"
+CACHE_PATH = ROOT / "ironclad" / "data" / "qwen4/grpo_qwen4_wc_cache.jsonl"
+REPORT_PATH = ROOT / "ironclad" / "results" / "whitecircle_qwen4_grpo_scoring_report.json"
 POLICY_IDS_PATH = ROOT / "ironclad" / "whitecircle_policy_ids.json"
 
 WEIGHT_SECURITY = 1.0

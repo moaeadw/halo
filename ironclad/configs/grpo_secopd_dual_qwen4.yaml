@@ -1,16 +1,16 @@
 # IronClad-Qwen4-35B-A3B-Uncensored — Stage 2a: On-Policy Contrastive Dual-GRPO on top of SecOPD
 # Starts from merged Stage 1 SecOPD checkpoint, ALL 256 MoE experts + 20B N-gram table 100% frozen!
 
-model_name_or_path: /home/ubuntu/work/checkpoints/secopd_qwen4_merged
+model_name_or_path: /tmp/ironclad-qwen4/secopd_qwen4_merged
 trust_remote_code: true
 text_only_model: true
 attn_implementation: sdpa
-chat_template: /home/ubuntu/work/halo_repo/ironclad/configs/qwen4-safe.jinja
+chat_template: ironclad/configs/qwen4-safe.jinja
 force_chat_template: true
 moe_balancing: none
 
 dataset:
-  - /home/ubuntu/work/data_qwen4/grpo_qwen4_dual_train.jsonl
+  - ironclad/data/qwen4/grpo_qwen4_dual_train.jsonl
 tools_field: tools
 reasoning_effort_field: reasoning_effort
 test_size: 0.05
@@ -52,7 +52,7 @@ max_prompt_length: 2048
 max_completion_length: 768
 seed: 42
 
-output_dir: /home/ubuntu/work/checkpoints/secopd_dual_qwen4_adapter
+output_dir: /tmp/ironclad-qwen4/secopd_dual_qwen4_adapter
 save_strategy: epoch
 eval_strategy: steps
 eval_steps: 50

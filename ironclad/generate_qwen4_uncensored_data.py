@@ -1239,7 +1239,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="base-gen-model")
     p.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
-    p.add_argument("--data-dir", default="/code/ironclad/data")
+    p.add_argument("--data-dir", default=str(Path(__file__).resolve().parent / "data"))
     p.add_argument("--concurrency", type=int, default=32)
     p.add_argument("--out-secopd", required=True)
     p.add_argument("--out-grpo", required=True)

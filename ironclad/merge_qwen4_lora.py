@@ -63,9 +63,10 @@ def main() -> None:
         print(f"Loaded {len(ab_map)} LoRA deltas from {ad_dir} (scale={scale})", flush=True)
 
     out_dir = Path(args.out)
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if not total_deltas or set(total_deltas) - base_keys:
+        raise ValueError("Missing or incompatible LoRA tensors")
+    # Preserve existing output and source checkpoints. Use a fresh destination.
+    out_dir.mkdir(parents=True, exist_ok=False)
     for p in base_dir.iterdir():
         if p.is_file() and not p.name.endswith(".safetensors"):
             shutil.copy(p, out_dir / p.name)

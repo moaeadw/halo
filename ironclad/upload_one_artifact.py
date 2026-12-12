@@ -59,7 +59,7 @@ def upload_adapter(api: HfApi, suffix: str, adir: Path) -> None:
             f"---\nbase_model: {BASE}\nlibrary_name: peft\nlicense: apache-2.0\ntags:\n- halo\n- prompt-injection\n- lora\n---\n\n"
             f"# IronClad-Qwen4-35B-A3B-Uncensored: `{suffix}` LoRA\n\n{desc}\n\n"
             f"Applies on top of: `{stacks_on}`.\n\n"
-            "Trained with White Circle Halo 1.3.0 (r=32, alpha=64 on q/k/v/o_proj + in_proj_qkv + out_proj; "
+            "White Circle Halo Competition. Trained with Halo 1.3.0 (r=32, alpha=64 on q/k/v/o_proj + in_proj_qkv + out_proj; "
             "all 256 MoE experts and the 20B N-gram table stay frozen).\n"
         )
         api.create_repo(repo, private=True, exist_ok=True, repo_type="model")

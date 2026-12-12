@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path("/Users/mo/halo-qwen4/ironclad")
+ROOT = Path(__file__).resolve().parent
 TRAIN = [ROOT / "data/qwen4" / n for n in ("secopd_qwen4_train.jsonl", "grpo_qwen4_dual_train.jsonl", "grpo_qwen4_wc_train.jsonl")]
 
 

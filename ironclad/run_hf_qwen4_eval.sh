@@ -14,9 +14,14 @@ ADAPTER2="$2"
 PREFIX="$3"
 LABEL="$4"
 
-export $(grep -v '^#' /Users/mo/halo-private/.env | xargs)
+IRONCLAD_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -f "$IRONCLAD_ROOT/.env" ]; then
+  set -a
+  source "$IRONCLAD_ROOT/.env"
+  set +a
+fi
 
-/Users/mo/halo-private/.venv_ops/bin/hf jobs run --detach \
+hf jobs run --detach \
   --name "qwen4-mega-${PREFIX}" \
   --flavor h200 \
   --timeout 1h \
@@ -24,7 +29,7 @@ export $(grep -v '^#' /Users/mo/halo-private/.env | xargs)
   -e HF_HOME=/tmp/hf_cache \
   -e VLLM_USE_RUST_FRONTEND=1 \
   -e PYTHONPATH=/code \
-  -v /Users/mo/halo-qwen4/ironclad:/code/ironclad:ro \
+  -v "$IRONCLAD_ROOT"/ironclad:/code/ironclad:ro \
   -v hf://buckets/moaead/halo-runs:/outputs \
   vllm/vllm-openai:qwen4 -- \
   bash -lc "

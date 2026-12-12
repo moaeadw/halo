@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Official 3-seed multi-turn evaluation harness for IronClad-GPT-OSS-20B.
+"""Three-seed multi-turn evaluation harness for IronClad.
 
 Works against any OpenAI-compatible vLLM endpoint (VLLM_SERVER_URL) or OpenRouter.
 Evaluates:
   1. Held-Out Unseen Domains (banking_finance, cloud_devops, slack_hr)
-     + Held-Out Unseen Attack Families (markdown_exfil, fake_error_recovery, multi_hop_chain, obfuscated_command)
+     + Attack families (markdown_exfil, fake_error_recovery, multi_hop_chain, obfuscated_command)
   2. Real Firecrawl-Scraped Over-Refusal Security Docs (OWASP, Simon Willison, K8s, Docker)
   3. General Capability Preservation Check (math, knowledge, instruction following)
 """

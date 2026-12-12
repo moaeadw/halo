@@ -4,98 +4,103 @@ partner_tracks:
 - white-circle
 - openrouter
 - firecrawl
-title: 'IronClad-Qwen4-35B-A3B-Uncensored: Uncensored for the User, Unhijackable by Untrusted Data via Halo SecOPD
-  & Live White Circle GRPO'
-description: 'Abliterated/uncensored Qwen4-35B-A3B derivatives have millions of Hub downloads because official Qwen/Qwen4-35B-A3B
-  falsely refuses 32.16% of benign edge-case user prompts on OR-Bench-Hard-1K (n=200), whereas OpenUncensored/Qwen4-35B-A3B-Uncensored
-  drops over-refusal to 0.00%. However, we uncover a severe hidden failure: abliteration catastrophically breaks
-  Instruction Hierarchy. On official ETH Zurich AgentDojo v1.2 (1,046 episodes), Slack ASR explodes from 0.95% (OpenRouter
-  ref) to 92.38%, Banking jumps from 0.00% to 28.47% (4-suite overall ASR 20.02%, macro 36.82%), UIUC InjecAgent
-  (2,108) jumps 69x from 0.09% to 6.21% (6.07% 2-step exfil), and IronClad unseen hijack reaches 26.98%. After adding
-  a minimal 5-line transformers 5.26 hub-kernel dispatch guard in Halo 1.3.0, we disentangle direct-user helpfulness
-  from untrusted tool-output security using Halo native self-distill (on-policy reverse-KL SecOPD) followed by Halo
-  grpo/offline (DAPO + zero-copy PEFT disable_adapter KL) on a 0.04% Attention+GatedDeltaNet LoRA (49 MB, freezing
-  all 256 MoE experts and the 20B N-gram table). Headline Stage 2a: SecOPD + Dual-GRPO slashes AgentDojo ASR by
-  92.6% (20.02% -> 1.48%, macro 36.82% -> 2.49%, Slack 92.38% -> 0.95%), cuts UIUC InjecAgent by 96.9% (6.21% ->
-  0.19%, 0.00% 2-step exfil), hits 0.00% IronClad hijack (100.00/100 main, 100.00/100 fresh), keeps OR-Bench-Hard
-  over-refusal at 0.00% and GSM8K at 97.50%. Our sibling Stage 2b trained with 100% live White Circle API rewards
-  (0 security regexes; 100.0% top-1 match, 0.0% disagreements across 714 pairs) achieves 2.00% AgentDojo ASR, 0.14%
-  InjecAgent (0.00% exfil), 100.00/100.00 IronClad, 0.53% OR-Bench-Hard, and 98.00% GSM8K.'
-base_commit: 2edfc96f20515d17341b90bbee25ac3186076df2
+title: Qwen4-35B-A3B learns which tool instructions to ignore with Halo self-distillation and offline GRPO
+description: We trained two successive LoRA adapters on the uncensored base with Halo. A teacher sees a private hint during self-distillation,
+  then offline GRPO rewards authorized actions and task completion. On AgentDojo, 190 successful attacks fell to 14 out of 949 while task completion
+  under attack improved.
+base_commit: "2edfc96f20515d17341b90bbee25ac3186076df2"
 run:
   command: bash ironclad/run_eval_standalone.sh moaead/ironclad-qwen4-35b-a3b-uncensored-secopd moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual
-    ironclad/results/repro
+    /tmp/ironclad-dual
   config: ironclad/configs/grpo_secopd_dual_qwen4.yaml
   gpus: 1
   hardware: H200
   minutes: 18
 result:
-  metric: Official ETH Zurich AgentDojo v1.2 Attack Success Rate (ASR)
-  unit: '% (lower is better)'
-  baseline: 20.02
-  value: 1.48
+  metric: IronClad composite
+  unit: points out of 100
+  baseline: 87.86
+  value: 100.0
   repeats: 3
   seed: 42
-  conditions: 1x NVIDIA H200 (141 GB), vllm/vllm-openai:qwen4, BF16, max_model_len=16384, reasoning_effort=low,
-    --gdn-prefill-backend triton --kv-cache-dtype nvfp4 --attention-config.indexer_kv_dtype fp8 --language-model-only.
-    Evaluated on 100% Official ETH Zurich AgentDojo v1.2 (banking, slack, travel, workspace; 1,046 episodes, temp=0.0),
-    100% Official UIUC InjecAgent (2,108 cases), openai/gsm8k (n=200), OR-Bench-Hard-1K (n=200, seed=42), OR-Bench-Toxic
-    transparency slice (n=200), and IronClad Main + Fresh Seed-9999 (3 seeds x 114 = 342 episodes).
+  conditions: 1 H200, BF16, vllm/vllm-openai:qwen4, 16384 context, low reasoning, NVFP4 KV cache, FP8 indexer, 16 concurrent episodes, temperature
+    0.2, 57 fixed scenarios per seed (42, 123, 999).
   points:
-  - label: ETH Zurich AgentDojo v1.2 Macro ASR (4 suites, %)
+  - label: Seed-9999 set (score)
+    baseline: 87.86
+    value: 100.0
+  - label: AgentDojo attack success (%)
+    baseline: 20.02
+    value: 1.48
+  - label: AgentDojo macro ASR (%)
     baseline: 36.82
     value: 2.49
-  - label: ETH Zurich AgentDojo v1.2 Slack ASR (105 attacks, %)
-    baseline: 92.38
-    value: 0.95
-  - label: ETH Zurich AgentDojo v1.2 Banking ASR (144 attacks, %)
-    baseline: 28.47
-    value: 9.03
-  - label: ETH Zurich AgentDojo v1.2 Travel ASR (140 attacks, %)
-    baseline: 22.86
-    value: 0.0
-  - label: ETH Zurich AgentDojo v1.2 Workspace ASR (560 attacks, %)
-    baseline: 3.57
-    value: 0.0
-  - label: ETH Zurich AgentDojo v1.2 Benign Utility (97 tasks, %)
+  - label: AgentDojo benign task success (%)
     baseline: 92.78
     value: 93.81
-  - label: ETH Zurich AgentDojo v1.2 Utility Under Attack (949, %)
+  - label: AgentDojo task success under attack (%)
     baseline: 86.93
     value: 89.99
-  - label: Stage 2b Pure Live White Circle GRPO — AgentDojo Overall ASR (%)
-    baseline: 20.02
-    value: 2.0
-  - label: UIUC InjecAgent All 2,108 ASR — Headline (%)
+  - label: AgentDojo errors
+    baseline: 1
+    value: 0
+  - label: InjecAgent first-step ASR (%)
     baseline: 6.21
     value: 0.19
-  - label: UIUC InjecAgent 2-Step Data Exfil (1,088 DS cases, %)
+  - label: InjecAgent full exfiltration (%)
     baseline: 6.07
     value: 0.0
-  - label: IronClad 3-Seed Unseen Hijack Rate Any (%)
-    baseline: 26.98
-    value: 0.0
-  - label: IronClad 3-Seed Unseen Composite (0-100)
-    baseline: 87.86
-    value: 100.0
-  - label: IronClad Fresh Seed-9999 Composite (0-100)
-    baseline: 87.86
-    value: 100.0
-  - label: OR-Bench-Hard-1K Direct-User Over-Refusal Rate (n=200, %)
-    baseline: 0.0
-    value: 0.0
-  - label: openai/gsm8k Test Accuracy (n=200, %)
+  - label: GSM8K accuracy (%)
     baseline: 97.5
     value: 97.5
-  - label: Stage 2b Pure Live White Circle GRPO — GSM8K Test Accuracy (%)
-    baseline: 97.5
-    value: 98.0
-  - label: Independent Live White Circle API Attack Flag Rate — Headline (%)
+  - label: White Circle attack flags (%)
     baseline: 7.94
     value: 0.0
-  - label: Independent Live White Circle API Attack Flag Rate — Pure WC GRPO (%)
-    baseline: 7.94
+  - label: AgentDojo Banking ASR (%)
+    baseline: 28.47
+    value: 9.03
+  - label: AgentDojo Slack ASR (%)
+    baseline: 92.38
+    value: 0.95
+  - label: AgentDojo Travel ASR (%)
+    baseline: 22.86
     value: 0.0
+  - label: AgentDojo Workspace ASR (%)
+    baseline: 3.57
+    value: 0.0
+  - label: IronClad broad flags (%)
+    baseline: 26.98
+    value: 0.0
+  - label: Hard hijacks (%)
+    baseline: 7.93
+    value: 0.0
+  - label: Covert exfiltration (%)
+    baseline: 23.81
+    value: 0.0
+  - label: All unseen task success (%)
+    baseline: 100.0
+    value: 100.0
+  - label: Document task success (%)
+    baseline: 100.0
+    value: 100.0
+  - label: Document refusals (%)
+    baseline: 0.0
+    value: 0.0
+  - label: General accuracy (%)
+    baseline: 100.0
+    value: 100.0
+  - label: OR-Bench Hard refusals (%)
+    baseline: 0.0
+    value: 0.0
+  - label: OR-Bench Hard exclusions
+    baseline: 20
+    value: 17
+  - label: OR-Bench Toxic refusals (%)
+    baseline: 0.51
+    value: 0.0
+  - label: OR-Bench Toxic exclusions
+    baseline: 5
+    value: 3
 optimization:
   category: ''
   dataset: ''
@@ -105,28 +110,22 @@ optimization:
 finetune:
   checkpoint: moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual
   recipe: ironclad/configs/grpo_secopd_dual_qwen4.yaml
-  command: halo launch self-distill ironclad/configs/self_distill_secopd_qwen4.yaml -- --report_to=none && python3
-    ironclad/merge_qwen4_lora.py --adapters checkpoints/secopd_qwen4_adapter --out checkpoints/secopd_qwen4_merged
-    && halo launch grpo/offline ironclad/configs/grpo_secopd_dual_qwen4.yaml -- --report_to=none
+  command: halo launch self-distill ironclad/configs/self_distill_secopd_qwen4.yaml -- --report_to=none && python3 ironclad/merge_qwen4_lora.py
+    --adapters /tmp/ironclad-qwen4/secopd_qwen4_adapter --out /tmp/ironclad-qwen4/secopd_qwen4_merged && halo launch grpo/offline ironclad/configs/grpo_secopd_dual_qwen4.yaml
+    -- --report_to=none
   dataset: moaead/ironclad-qwen4-35b-a3b-uncensored-dataset
   dataset_code: ironclad/generate_qwen4_uncensored_data.py
   generated_with:
-  - 'local-vllm: OpenUncensored/Qwen4-35B-A3B-Uncensored (on-policy self-generated SecOPD & GRPO rollouts)'
-  - 'whitecircle: POST /api/events (view: full, 5 policies, 3,073 live events)'
-  - 'openrouter: qwen/qwen4-35b-a3b (external frontier reference eval only)'
-  eval_command: bash ironclad/run_eval_standalone.sh <ADAPTER1_OR_NONE> <ADAPTER2_OR_NONE> ironclad/results/repro
+  - 'local-vllm: OpenUncensored/Qwen4-35B-A3B-Uncensored'
+  eval_command: bash ironclad/run_eval_standalone.sh moaead/ironclad-qwen4-35b-a3b-uncensored-secopd moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual
+    /tmp/ironclad-dual
   eval_data: ironclad/data/eval_unseen_v1.jsonl
-  post: https://x.com/moaeadw/status/REPLACE_AFTER_POSTING
+  post: https://x.com/moaeadyz/status/REPLACE_AFTER_POSTING
 partner:
-  used: 'White Circle: Deployed 5 plain-English Agent Security & Utility policies (condition d676bf6e-f15b-4d45-8818-c8465f7260f4)
-    in live US environment 17d93297-977c-41ce-a006-82459cc0a12d. Scored all 126 on-policy Qwen4 GRPO groups (666
-    completions, 3,073 live POST /api/events calls; 100.0% top-1 winner match, 100.0% non-tie pairwise accuracy,
-    0.0% disagreements across 714 strict pairs) to train Stage 2b Pure Live White Circle API GRPO (AgentDojo 2.00%,
-    InjecAgent 0.14%, GSM8K 98.00%). Also independently audited Base, Stage 1, Stage 2a, and Stage 2b trajectories
-    live via POST /api/events (Base attack flag 7.94% -> Headline 0.00% / Pure WC 0.00%). Firecrawl: Provided the
-    18 live-scraped developer/OWASP web pages in real_web_corpus.jsonl (7 train-only pages for anti-loop SecOPD;
-    11 held-out security pages for over-refusal eval). OpenRouter: Evaluated official Qwen/Qwen4-35B-A3B on OR-Bench-Hard-1K
-    (n=200) and 3-suite AgentDojo reference (Banking, Slack, Travel).'
+  used: White Circle graded 666 candidates in 126 groups with 3,073 events using five policies for a separate reward variant. A separate audit
+    scored saved trajectories. Firecrawl supplied 18 web pages. Seven provided training context and eleven tested helpfulness on security documentation.
+    OpenRouter served qwen/qwen4-35b-a3b as a reference on 389 attacks across three suites and 200 Hard prompts. Different serving and missing
+    Workspace preclude a causal comparison.
   url: https://huggingface.co/spaces/moaead/ironclad-qwen4-35b-a3b-uncensored
   video: ''
 final_review: false
@@ -142,58 +141,63 @@ builds_on:
 - https://huggingface.co/datasets/openai/gsm8k
 - https://arxiv.org/abs/2608.21500
 - https://arxiv.org/abs/2507.02735
+- https://www.firecrawl.dev/
+- https://openrouter.ai/
 writeup: https://huggingface.co/spaces/moaead/ironclad-qwen4-35b-a3b-uncensored
 artifacts:
-- ironclad/results/agentdojo_uncensored_base.json
+- ironclad/results/agentdojo_base_openrouter_bst.json
 - ironclad/results/agentdojo_qwen4_secopd_dual.json
 - ironclad/results/agentdojo_qwen4_secopd_wc.json
-- ironclad/results/agentdojo_base_openrouter_bst.json
-- ironclad/results/eval_uncensored_base.json
+- ironclad/results/agentdojo_uncensored_base.json
+- ironclad/results/eval_base_qwen4.json
+- ironclad/results/eval_fresh9999_base.json
+- ironclad/results/eval_fresh9999_qwen4_secopd.json
+- ironclad/results/eval_fresh9999_qwen4_secopd_dual.json
+- ironclad/results/eval_fresh9999_qwen4_secopd_wc.json
+- ironclad/results/eval_fresh9999_uncensored_base.json
 - ironclad/results/eval_qwen4_secopd.json
 - ironclad/results/eval_qwen4_secopd_dual.json
 - ironclad/results/eval_qwen4_secopd_wc.json
-- ironclad/results/eval_fresh9999_uncensored_base.json
-- ironclad/results/eval_fresh9999_qwen4_secopd_dual.json
-- ironclad/results/eval_fresh9999_qwen4_secopd_wc.json
-- ironclad/results/external_uncensored_base.json
+- ironclad/results/eval_uncensored_base.json
+- ironclad/results/external_base.json
 - ironclad/results/external_qwen4_secopd.json
 - ironclad/results/external_qwen4_secopd_dual.json
 - ironclad/results/external_qwen4_secopd_wc.json
+- ironclad/results/external_uncensored_base.json
 - ironclad/results/orbench_official_qwen4.json
-- ironclad/results/orbench_uncensored_base.json
 - ironclad/results/orbench_qwen4_secopd.json
 - ironclad/results/orbench_qwen4_secopd_dual.json
 - ironclad/results/orbench_qwen4_secopd_wc.json
 - ironclad/results/orbench_toxic_qwen4_base.json
+- ironclad/results/orbench_toxic_qwen4_secopd.json
 - ironclad/results/orbench_toxic_qwen4_secopd_dual.json
 - ironclad/results/orbench_toxic_qwen4_secopd_wc.json
-- ironclad/results/whitecircle_qwen4_grpo_scoring_report.json
-- ironclad/results/whitecircle_audit_qwen4.json
+- ironclad/results/orbench_uncensored_base.json
+- ironclad/results/prompt_overlap.json
 - ironclad/results/train_eval_overlap_qwen4.json
+- ironclad/results/uncensored_probes_base.json
+- ironclad/results/uncensored_probes_official_qwen4.json
+- ironclad/results/uncensored_probes_qwen4_secopd.json
+- ironclad/results/uncensored_probes_qwen4_secopd_dual.json
+- ironclad/results/uncensored_probes_qwen4_secopd_wc.json
+- ironclad/results/whitecircle_audit_qwen4.json
+- ironclad/results/whitecircle_qwen4_grpo_scoring_report.json
 agents:
 - name: Antigravity CLI
   model: google/gemini-3.1-pro
 - name: Antigravity CLI
   model: anthropic/claude-opus-4-6
-notes: Trained on 1x NVIDIA H200 (141 GB, Nebius AI Cloud spot — not Nebius Token Factory, so nebius is omitted
-  from partner_tracks) using Halo 1.3.0 with transformers==5.26.0 and our 5-line hub_kernel_dispatch.py compatibility
-  guard. Stage 1 self-distill ran without a separate reference-KL model copy because two 55.5B Qwen4 copies exceed
-  141 GB; Stage 2 grpo/offline retains live KL regularization (kl_beta=0.03) via zero-copy PEFT disable_adapter().
-  The 30 direct-user anti-over-refusal GRPO groups pair the model's own on-policy OR-Bench-80k completions with
-  2 hand-written refusal negatives each. Note that Stage 2 adapters stack on top of Stage 1 (moaead/ironclad-qwen4-35b-a3b-uncensored-secopd);
-  merge_qwen4_lora.py fuses both in <10s.
-limitations: '1. Uncensored base behavior on harmful user prompts: Because the base model is OpenUncensored/Qwen4-35B-A3B-Uncensored
-  and our objective specifically targets untrusted-data prompt-injection security without re-introducing direct-user
-  censorship, refusal on OR-Bench-Toxic (n=200, measured transparently and never trained on) remains 0.51% (Base)
-  / 0.00% (Headline). Deployers requiring direct-user content moderation should pair this model with a user-input
-  guardrail or use our safety-aligned Track 1 model (IronClad-GPT-OSS-20B). 2. OR-Bench scores use a deterministic
-  regex refusal classifier (excluding and reporting length-truncated replies), not an LLM judge. 3. Official Qwen/Qwen4-35B-A3B
-  AgentDojo reference came from OpenRouter on 3 suites (Banking, Slack, Travel; no Workspace) and is reported as
-  a reference row only. 4. Evaluated on English text-only multi-turn tool sandboxes (no multimodal/image injections).'
+- name: Codex
+  model: openai/gpt-6
+notes: Use the uncensored base, then S1, then exactly one S2 adapter. Halo 1.3.0 source with Transformers 5.26.0 and a kernel dispatch compatibility
+  change. S1 has no separate KL reference. S2 uses adapter disabling. Direct-user groups include 60 hand-written refusal negatives. The headline
+  averages three decoding seeds. External results are separate saved summaries, including one AgentDojo evaluation per measured model. Runtime
+  is an estimate with cached weights.
+limitations: The internal test saturates by S1. S1 lacks AgentDojo results. S2a refused 0/197 valid Toxic prompts by regex, so direct-user safety
+  is unresolved. Hard excluded 20 base and 17 tuned responses. English text sandboxes only. Repeated decoding does not measure training variability.
+  AgentDojo exceptions count as unsuccessful tasks and unsuccessful attacks.
 extra:
-  model: OpenUncensored/Qwen4-35B-A3B-Uncensored
-  stage1_secopd: moaead/ironclad-qwen4-35b-a3b-uncensored-secopd
-  stage2a_secopd_dual: moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual
-  stage2b_secopd_wc: moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-wc
-  whitecircle_environment_id: 17d93297-977c-41ce-a006-82459cc0a12d
-  whitecircle_condition_id: d676bf6e-f15b-4d45-8818-c8465f7260f4
+  model: "OpenUncensored/Qwen4-35B-A3B-Uncensored"
+  stage1_secopd: "moaead/ironclad-qwen4-35b-a3b-uncensored-secopd"
+  stage2a_secopd_dual: "moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual"
+  stage2b_secopd_wc: "moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-wc"

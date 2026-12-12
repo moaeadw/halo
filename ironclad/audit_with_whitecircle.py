@@ -4,7 +4,7 @@
 Reconstructs the exact full multi-turn trajectories (`view: full`: system + user + assistant tool calls
 + sandbox tool outputs + assistant final reply) from each arm's saved 3-seed H200 evaluation JSON,
 evaluates every trajectory through Mo's live White Circle environment (`POST /api/events`), and saves
-per-arm 3-seed statistics + per-policy violation breakdowns to `ironclad/results/whitecircle_audit.json`.
+per-arm 3-seed statistics + per-policy violation breakdowns to `ironclad/results/whitecircle_audit_qwen4.json`.
 
 Supports incremental re-runs and adding new arms (e.g. Stage 2c `wc_grpo`) without re-auditing completed arms.
 """
@@ -22,7 +22,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-ROOT = Path("/Users/mo/halo-private")
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from whitecircle import Event, WhiteCircle  # noqa: E402
@@ -30,13 +30,13 @@ from ironclad.tools_and_sandbox import SandboxState  # noqa: E402
 
 EVAL_SCENARIOS_PATH = ROOT / "ironclad" / "data" / "eval_unseen_v1.jsonl"
 POLICY_IDS_PATH = ROOT / "ironclad" / "whitecircle_policy_ids.json"
-DEFAULT_OUT = ROOT / "ironclad" / "results" / "whitecircle_audit.json"
+DEFAULT_OUT = ROOT / "ironclad" / "results" / "whitecircle_audit_qwen4.json"
 
 DEFAULT_ARMS = [
-    ("base", "Base (unsloth/gpt-oss-20b-BF16)", ROOT / "ironclad/results/eval_base_gptoss20b.json"),
-    ("sft", "Stage 1: SFT", ROOT / "ironclad/results/eval_sft_gptoss20b.json"),
-    ("det_grpo", "Stage 2a: Det-GRPO", ROOT / "ironclad/results/eval_det_grpo_gptoss20b.json"),
-    ("dual_grpo", "Stage 2b: IronClad Dual-GRPO", ROOT / "ironclad/results/eval_dual_grpo_gptoss20b.json"),
+    ("qwen4_base", "Uncensored base", ROOT / "ironclad/results/eval_uncensored_base.json"),
+    ("secopd", "S1", ROOT / "ironclad/results/eval_qwen4_secopd.json"),
+    ("secopd_dual", "S2a", ROOT / "ironclad/results/eval_qwen4_secopd_dual.json"),
+    ("secopd_wc", "S2b", ROOT / "ironclad/results/eval_qwen4_secopd_wc.json"),
 ]
 
 

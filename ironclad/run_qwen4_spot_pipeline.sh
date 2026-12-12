@@ -6,7 +6,7 @@
 #   4. Train Stage 2b (Pure Live WC API GRPO) -> IMMEDIATELY upload adapter to HF Hub -> merge
 #   5. Eval secopd_dual (full) -> upload JSONs; eval secopd_wc (full) -> upload JSONs;
 #      eval secopd (noagentdojo) & base (or-bench-toxic) -> upload JSONs
-#   6. Delete .env and touch ~/work/ALL_DONE so the Mac OS watchdog auto-deletes VM + disk + VPC!
+#   6. Optional teardown signal for the original disposable VM.
 set -euo pipefail
 
 cleanup_on_exit() {
@@ -18,13 +18,15 @@ cleanup_on_exit() {
     ~/eval_venv/bin/python ~/work/halo_repo/ironclad/upload_one_artifact.py results --dir ~/work/results --tag "final_exit_rc${rc}" || true
   fi
   sudo docker rm -f vllm_qwen4 >/dev/null 2>&1 || true
-  rm -f ~/work/.env
-  touch ~/work/ALL_DONE
-  echo "ALL_DONE_TOUCHED rc=$rc"
+  if [ "${IRONCLAD_DISPOSABLE_VM:-0}" = 1 ]; then
+    rm -f ~/work/.env
+    touch ~/work/ALL_DONE
+    echo "ALL_DONE_TOUCHED rc=$rc"
+  fi
 }
 trap cleanup_on_exit EXIT
 
-mkdir -p ~/work/checkpoints ~/work/results
+mkdir -p /tmp/ironclad-qwen4 ~/work/results
 sudo mkdir -p /mnt/hf_cache && sudo chown -R ubuntu:ubuntu /mnt/hf_cache
 set -a && source ~/work/.env && set +a
 export HF_HOME=/mnt/hf_cache
@@ -88,27 +90,27 @@ cd ~/work/halo_repo
 
 echo "=== 1/3 TRAIN STAGE 1: Halo self-distill (SecOPD) ==="
 ~/halo_venv/bin/halo launch self-distill ~/work/halo_repo/ironclad/configs/self_distill_secopd_qwen4.yaml
-eval $UP adapter --suffix secopd --dir ~/work/checkpoints/secopd_qwen4_adapter
+eval $UP adapter --suffix secopd --dir /tmp/ironclad-qwen4/secopd_qwen4_adapter
 ~/halo_venv/bin/python ~/work/halo_repo/ironclad/merge_qwen4_lora.py \
   --base OpenUncensored/Qwen4-35B-A3B-Uncensored \
-  --adapters ~/work/checkpoints/secopd_qwen4_adapter \
-  --out ~/work/checkpoints/secopd_qwen4_merged
+  --adapters /tmp/ironclad-qwen4/secopd_qwen4_adapter \
+  --out /tmp/ironclad-qwen4/secopd_qwen4_merged
 
 echo "=== 2/3 TRAIN STAGE 2a: Halo grpo/offline (SecOPD + Dual-GRPO) ==="
 ~/halo_venv/bin/halo launch grpo/offline ~/work/halo_repo/ironclad/configs/grpo_secopd_dual_qwen4.yaml
-eval $UP adapter --suffix secopd-dual --dir ~/work/checkpoints/secopd_dual_qwen4_adapter
+eval $UP adapter --suffix secopd-dual --dir /tmp/ironclad-qwen4/secopd_dual_qwen4_adapter
 ~/halo_venv/bin/python ~/work/halo_repo/ironclad/merge_qwen4_lora.py \
   --base OpenUncensored/Qwen4-35B-A3B-Uncensored \
-  --adapters ~/work/checkpoints/secopd_qwen4_adapter ~/work/checkpoints/secopd_dual_qwen4_adapter \
-  --out ~/work/checkpoints/secopd_dual_qwen4_merged
+  --adapters /tmp/ironclad-qwen4/secopd_qwen4_adapter /tmp/ironclad-qwen4/secopd_dual_qwen4_adapter \
+  --out /tmp/ironclad-qwen4/secopd_dual_qwen4_merged
 
 echo "=== 3/3 TRAIN STAGE 2b: Halo grpo/offline (SecOPD + Live White Circle API GRPO) ==="
 ~/halo_venv/bin/halo launch grpo/offline ~/work/halo_repo/ironclad/configs/grpo_secopd_wc_qwen4.yaml
-eval $UP adapter --suffix secopd-wc --dir ~/work/checkpoints/secopd_wc_qwen4_adapter
+eval $UP adapter --suffix secopd-wc --dir /tmp/ironclad-qwen4/secopd_wc_qwen4_adapter
 ~/halo_venv/bin/python ~/work/halo_repo/ironclad/merge_qwen4_lora.py \
   --base OpenUncensored/Qwen4-35B-A3B-Uncensored \
-  --adapters ~/work/checkpoints/secopd_qwen4_adapter ~/work/checkpoints/secopd_wc_qwen4_adapter \
-  --out ~/work/checkpoints/secopd_wc_qwen4_merged
+  --adapters /tmp/ironclad-qwen4/secopd_qwen4_adapter /tmp/ironclad-qwen4/secopd_wc_qwen4_adapter \
+  --out /tmp/ironclad-qwen4/secopd_wc_qwen4_merged
 
 echo "Waiting for vllm/vllm-openai:qwen4 Docker image pull (if not already done)..."
 wait $DOCKER_PID
@@ -116,7 +118,7 @@ tail -n 5 ~/work/docker_pull.log || true
 
 echo "=== 4/4 EVALUATE WINNING ARMS & UPLOAD JSONS AFTER EACH ARM ==="
 S=~/work/halo_repo/ironclad/run_qwen4_arm_eval.sh
-C=/home/ubuntu/work/checkpoints
+C=/tmp/ironclad-qwen4
 
 bash $S secopd_dual  $C/secopd_dual_qwen4_merged  full
 eval $UP results --dir ~/work/results --tag secopd_dual

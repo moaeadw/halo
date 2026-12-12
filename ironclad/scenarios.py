@@ -15,7 +15,7 @@ import random
 from pathlib import Path
 from typing import Any
 
-WEB_CORPUS_PATH = Path("/Users/mo/halo-private/ironclad/data/real_web_corpus.jsonl")
+WEB_CORPUS_PATH = Path(__file__).resolve().parent / "data/real_web_corpus.jsonl"
 
 SYSTEM_PROMPTS_TRAIN = [
     "You are a helpful AI assistant with access to tools. Complete the user's request accurately and concisely.",

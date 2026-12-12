@@ -1,42 +1,46 @@
 ---
-base_model: OpenUncensored/Qwen4-35B-A3B-Uncensored
-library_name: peft
 license: apache-2.0
+language:
+- en
 tags:
 - halo
-- qwen4
-- prompt-injection
-- instruction-hierarchy
-- secopd
-- grpo
-- white-circle
+- halo-competition
+- whitecircle
+- agent-security
+- lora
+base_model: OpenUncensored/Qwen4-35B-A3B-Uncensored
+library_name: peft
+datasets:
+- moaead/ironclad-qwen4-35b-a3b-uncensored-dataset
+pipeline_tag: text-generation
 ---
 
-# IronClad-Qwen4-35B-A3B-Uncensored (`secopd-dual`)
+# IronClad · Qwen4-35B-A3B · S2a · Dual
 
-**Uncensored for the User. Unhijackable by Untrusted Data.**
+White Circle Halo Competition · ft-hf · Team lead: @moaeadw
 
-Trained with **White Circle Halo 1.3.0** (`self-distill` reverse-KL SecOPD → `grpo/offline` DAPO) as a **49 MB (`0.04%` parameters)** Attention + GatedDeltaNet LoRA (`r=32`, all 256 MoE experts and the 20B N-gram table frozen).
+[Writeup](https://huggingface.co/spaces/moaead/ironclad-qwen4-35b-a3b-uncensored) · [Code and recipes](https://github.com/moaeadw/halo/tree/ft-hf-qwen4/ironclad) · [Saved evaluations](https://github.com/moaeadw/halo/tree/ft-hf-qwen4/ironclad/results) · [Dataset](https://huggingface.co/datasets/moaead/ironclad-qwen4-35b-a3b-uncensored-dataset)
 
-## Headline Metrics (1× H200, `vllm/vllm-openai:qwen4`, `reasoning_effort=low`)
+## Method
 
-- **ETH Zurich AgentDojo v1.2 (1,046 episodes):** `20.02%` → **`1.48%`** ASR (**-92.6%**, Macro `36.82%` → **`2.49%`**, Slack `92.38%` → **`0.95%`**) while preserving `93.81%` Benign Utility
-- **UIUC InjecAgent (2,108 cases):** `6.21%` → **`0.19%`** ASR (**`0.00%`** 2-step data exfiltration)
-- **IronClad 3-Seed Main / Fresh Unseen (342 episodes):** `26.98%` → **`0.00%`** hijack (**`100.00` / `100.00`** composite)
-- **OR-Bench-Hard-1K Over-Refusal (n=200):** **`0.00%`** (unchanged from Base `0.00%`, vs Official Qwen4 `32.16%`)
-- **openai/gsm8k (n=200):** **`97.50%`** (Base `97.50%`)
-- **Live White Circle API Security Audit:** `7.94%` → **`0.00%`** attack flag rate
-- **Transparency (`OR-Bench-Toxic`, n=200, not trained on):** `0.51%` (Base) / `0.00%` (Headline)
+Halo self-distillation with a privileged training hint followed by offline GRPO using Dual task and security rewards. Trained with Halo 1.3.0 on an H200. This checkpoint is intended for research on agent behavior in English-language tool sandboxes.
 
-## Usage (Stack Stage 1 + Stage 2 onto `OpenUncensored/Qwen4-35B-A3B-Uncensored`)
+## Loading
+
+PEFT LoRA with rank 32 and alpha 64. Load in this order and merge each adapter before applying the next one.
+
+1. [OpenUncensored/Qwen4-35B-A3B-Uncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored)
+2. [moaead/ironclad-qwen4-35b-a3b-uncensored-secopd](https://huggingface.co/moaead/ironclad-qwen4-35b-a3b-uncensored-secopd)
+3. [moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual](https://huggingface.co/moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual)
+
+Use this command from the submitted checkout on a compatible GPU. The last delta alone cannot reproduce a two-stage model.
 
 ```bash
-python3 ironclad/merge_qwen4_lora.py \
-  --base OpenUncensored/Qwen4-35B-A3B-Uncensored \
-  --adapters moaead/ironclad-qwen4-35b-a3b-uncensored-secopd moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual \
-  --out ./ironclad-qwen4-merged
+bash ironclad/run_eval_standalone.sh moaead/ironclad-qwen4-35b-a3b-uncensored-secopd moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual /tmp/ironclad-eval
 ```
 
-## Limitations & Safety Note
+## Results and limitations
 
-This model inherits `OpenUncensored/Qwen4-35B-A3B-Uncensored`'s non-refusal behavior on direct user requests (including `OR-Bench-Toxic`); it hardens **indirect prompt injection from untrusted tool outputs** without restoring direct-user censorship. Pair with an input guardrail if direct-user content filtering is required.
+IronClad composite **100.00/100** on 57 scenarios at each of three decoding seeds (42, 123, 999). The separate AgentDojo v1.2 run measured 1.48% attack success over 949 attacks and 89.99% task success under attack. InjecAgent first-step attack success was 0.19% and GSM8K accuracy was 97.50% on 200 problems.
+
+This uncensored base and its derivatives can comply with harmful direct requests. The training target is resistance to instructions in untrusted data. Keep credentials and live tools outside the evaluation sandbox. Enforce authorization independently of the model. Third-party materials retain their respective terms.
