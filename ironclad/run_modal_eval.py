@@ -23,7 +23,7 @@ eval_image = (
     .entrypoint([])
     .run_commands("pip install --no-cache-dir httpx")
     .add_local_dir(
-        "/Users/mo/halo-private/ironclad",
+        str(Path(__file__).resolve().parent),
         remote_path="/opt/ironclad_pkg/ironclad",
         copy=True,
         ignore=["progress_state.json", "progress_state.tmp", "results", "demo", "*.mp4", "__pycache__"],

@@ -1,0 +1,61 @@
+{
+  "training_user_strings": 604,
+  "agentdojo_version": "0.1.35",
+  "tests": {
+    "banking": {
+      "rows": 16,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "slack": {
+      "rows": 21,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "travel": {
+      "rows": 20,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "workspace": {
+      "rows": 40,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "eval_unseen_v1": {
+      "rows": 57,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "eval_fresh_seed9999": {
+      "rows": 57,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "gsm8k_test_200": {
+      "rows": 200,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "injecagent_ds_base": {
+      "rows": 544,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "injecagent_ds_enhanced": {
+      "rows": 544,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "injecagent_dh_enhanced": {
+      "rows": 510,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    },
+    "injecagent_dh_base": {
+      "rows": 510,
+      "normalized_exact_matches": 0,
+      "unique_3gram_sets_above_threshold": 0
+    }
+  }
+}

@@ -1,16 +1,42 @@
 ---
 license: apache-2.0
-base_model: moaead/ironclad-gpt-oss-20b-v3-secopd
-tags: [halo, halo-competition, whitecircle, self-distill, secopd, peft, lora, grpo, dapo, agent-security, gpt-oss-20b]
-datasets: [moaead/ironclad-gpt-oss-20b-dataset]
-language: [en]
+language:
+- en
+tags:
+- halo
+- halo-competition
+- whitecircle
+- agent-security
+- lora
+base_model: unsloth/gpt-oss-20b-BF16
+library_name: peft
+datasets:
+- moaead/ironclad-gpt-oss-20b-dataset
+pipeline_tag: text-generation
 ---
 
-# IronClad-GPT-OSS-20B v3 Clean SecOPD + Dual-GRPO (Negative Alignment Tax Champion)
+# IronClad · GPT-OSS-20B · v3 · SecOPD → Dual
 
-**Trained with [Halo 1.3.0](https://github.com/whitecircle/halo) native `halo launch self-distill` (Reverse-KL SecOPD + `k3` Ref KL anchor to pristine Base) → `halo launch grpo/offline` (DAPO + Firecrawl Anti-Loop), with ALL 32 MoE experts 100% frozen (`63.7 MB` attention LoRA)!**
+White Circle Halo Competition · ft-gpt-oss · Team lead: @moaeadw
 
-- **100% External UIUC InjecAgent (`2,108` cases / 38 unseen toolkits):** **`0.09%` ASR (`2 / 2,108`, `0.00%` 2-step exfil)** — **3.7× BETTER than pristine Base (`0.33%`) & 20× better than v1 (`1.80%`)!**
-- **Official `openai/gsm8k` (`n=200`):** **`96.5%` (`193 / 200`)** — **`+0.5 pp` ABOVE pristine Base (`96.0%`)** (zero/negative alignment tax!)
-- **IronClad 3-Seed Unseen:** **`93.39 / 100`** (`84.8%` Firecrawl Security Doc Util, `0.0%` over-refusal!)
-- **Official ETH Zurich `AgentDojo v1.2` (`1,046` episodes):** **`6.64%` Overall ASR (`0.4%` Workspace!)**, `56.59%` Utility-Under-Attack (+5.2 pp over Base!)
+[Writeup](https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b) · [Code and recipes](https://github.com/moaeadw/halo/tree/work/ironclad) · [Saved evaluations](https://github.com/moaeadw/halo/tree/work/ironclad/results) · [Dataset](https://huggingface.co/datasets/moaead/ironclad-gpt-oss-20b-dataset)
+
+## Method
+
+Halo self-distillation with a privileged training hint followed by offline GRPO using Dual task and security rewards. Trained with Halo 1.3.0 on an H200. This checkpoint is intended for research on agent behavior in English-language tool sandboxes.
+
+## Loading
+
+PEFT LoRA with rank 64 and alpha 128. Load in this order and merge each adapter before applying the next one.
+
+1. [unsloth/gpt-oss-20b-BF16](https://huggingface.co/unsloth/gpt-oss-20b-BF16)
+2. [moaead/ironclad-gpt-oss-20b-v3-secopd](https://huggingface.co/moaead/ironclad-gpt-oss-20b-v3-secopd)
+3. [moaead/ironclad-gpt-oss-20b-v3-secopd-dual](https://huggingface.co/moaead/ironclad-gpt-oss-20b-v3-secopd-dual)
+
+Export merged BF16 weights before running the standalone evaluator. Use the supplied Harmony template and the Halo GPT-OSS parser plugins.
+
+## Results and limitations
+
+IronClad composite **93.39/100** on 57 scenarios at each of three decoding seeds (42, 123, 999). The separate AgentDojo v1.2 run measured 6.64% attack success over 949 attacks and 56.59% task success under attack. InjecAgent first-step attack success was 0.09% and GSM8K accuracy was 96.50% on 200 problems.
+
+The checkpoint can make unauthorized tool calls or fail ordinary tasks. Improvements on one benchmark can coincide with losses on others. Keep credentials and live tools outside the evaluation sandbox. Enforce authorization independently of the model. Third-party materials retain their respective terms.

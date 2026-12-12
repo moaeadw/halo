@@ -8,15 +8,20 @@ OUT_DIR_IN_CFG="$2"
 TARGET_REPO="$3"
 SUFFIX="$4"
 
-export $(grep -v '^#' /Users/mo/halo-private/.env | xargs)
+IRONCLAD_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -f "$IRONCLAD_ROOT/.env" ]; then
+  set -a
+  source "$IRONCLAD_ROOT/.env"
+  set +a
+fi
 
-/Users/mo/halo-private/.venv_ops/bin/hf jobs run --detach \
+hf jobs run --detach \
   --name "ironclad-v3-s2-${SUFFIX}" \
   --flavor h200 \
   --timeout 1h \
   --secrets HF_TOKEN \
   -e HF_HOME=/tmp/hf_cache \
-  -v /Users/mo/halo-private/ironclad/configs:/workspace/ironclad/configs:ro \
+  -v "$IRONCLAD_ROOT"/ironclad/configs:/workspace/ironclad/configs:ro \
   public.ecr.aws/whitecircle/halo:hopper-1.3.0 -- \
   bash -lc "
 set -euo pipefail

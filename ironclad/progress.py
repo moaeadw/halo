@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-STATE_PATH = Path("/Users/mo/halo-private/ironclad/progress_state.json")
+STATE_PATH = Path(__file__).resolve().parent / "progress_state.json"
 
 
 def load_state() -> dict[str, Any]:

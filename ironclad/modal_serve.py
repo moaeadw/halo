@@ -24,7 +24,7 @@ vllm_image = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0")
     .entrypoint([])
     .add_local_file(
-        "/Users/mo/halo-private/ironclad/configs/gpt-oss-harmony-safe.jinja",
+        str(Path(__file__).resolve().parent / "configs/gpt-oss-harmony-safe.jinja"),
         remote_path="/opt/gpt-oss-harmony-safe.jinja",
         copy=True,
     )

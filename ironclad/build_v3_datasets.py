@@ -22,7 +22,7 @@ import json
 import re
 from pathlib import Path
 
-ROOT = Path("/Users/mo/halo-private")
+ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "ironclad" / "data"
 
 

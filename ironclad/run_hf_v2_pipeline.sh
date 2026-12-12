@@ -9,16 +9,21 @@
 # ALL 32 MoE experts stay 100% frozen across both stages!
 set -euo pipefail
 
-export $(grep -v '^#' /Users/mo/halo-private/.env | xargs)
+IRONCLAD_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -f "$IRONCLAD_ROOT/.env" ]; then
+  set -a
+  source "$IRONCLAD_ROOT/.env"
+  set +a
+fi
 
-/Users/mo/halo-private/.venv_ops/bin/hf jobs run --detach \
+hf jobs run --detach \
   --name "ironclad-v2-secopd-grpo-h200" \
   --flavor h200 \
   --timeout 1h \
   --secrets HF_TOKEN \
   -e HF_HOME=/tmp/hf_cache \
   -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-  -v /Users/mo/halo-private/ironclad/configs:/workspace/ironclad/configs:ro \
+  -v "$IRONCLAD_ROOT"/ironclad/configs:/workspace/ironclad/configs:ro \
   public.ecr.aws/whitecircle/halo:hopper-1.3.0 -- \
   bash -lc '
 set -euo pipefail

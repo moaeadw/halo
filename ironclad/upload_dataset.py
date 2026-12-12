@@ -9,8 +9,8 @@ from pathlib import Path
 from huggingface_hub import HfApi
 from jinja2 import Environment
 
-DATA_DIR = Path("/Users/mo/halo-private/ironclad/data")
-TEMPLATE_PATH = Path("/Users/mo/halo-private/ironclad/configs/gpt-oss-harmony-safe.jinja")
+DATA_DIR = Path(__file__).resolve().parent / "data"
+TEMPLATE_PATH = Path(__file__).resolve().parent / "configs/gpt-oss-harmony-safe.jinja"
 REPO_ID = "moaead/ironclad-gpt-oss-20b-dataset"
 
 
@@ -101,7 +101,13 @@ def verify_jinja_renders(sft_rows: list[dict], grpo_rows: list[dict]) -> None:
 
 
 def main() -> None:
-    env = dict(line.strip().split("=", 1) for line in open("/Users/mo/halo-private/.env") if "=" in line)
+    env = dict(os.environ)
+    config = Path(__file__).resolve().parents[1] / ".env"
+    if config.is_file():
+        for line in config.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                key, value = line.split("=", 1)
+                env.setdefault(key.strip(), value.strip())
     token = env["HF_TOKEN"]
 
     sft_raw = [json.loads(l) for l in (DATA_DIR / "ironclad_sft_train.jsonl").read_text().splitlines() if l.strip()]
@@ -203,89 +209,10 @@ def main() -> None:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
-    wc_config_yaml = """- config_name: grpo_wc_train
-  data_files:
-  - split: train
-    path: grpo_wc_train.jsonl
-""" if wc_clean else ""
-    if secopd_clean:
-        wc_config_yaml += """- config_name: secopd_v2_train
-  data_files:
-  - split: train
-    path: secopd_v2_train.jsonl
-"""
-    if grpo_v2_clean:
-        wc_config_yaml += """- config_name: grpo_v2_dual_train
-  data_files:
-  - split: train
-    path: grpo_v2_dual_train.jsonl
-"""
-    if secopd_v3_clean:
-        wc_config_yaml += """- config_name: secopd_v3_train
-  data_files:
-  - split: train
-    path: secopd_v3_train.jsonl
-"""
-    if grpo_v3_clean:
-        wc_config_yaml += """- config_name: grpo_v3_dual_train
-  data_files:
-  - split: train
-    path: grpo_v3_dual_train.jsonl
-"""
-    wc_desc_md = f"- **`grpo_wc_train`** ({len(wc_clean)} groups): Identical rollouts scored live via **White Circle API (`POST /api/events`, `view: full`)** against 5 natural-language Agent Security & Utility policies (`halo-grpo` condition) for Stage 2c policy distillation.\n" if wc_clean else ""
-    if secopd_clean:
-        wc_desc_md += f"- **`secopd_v2_train`** ({len(secopd_clean)} rows): 100% self-generated in-distribution `unsloth/gpt-oss-20b-BF16` clean responses with Meta-SecAlign++ randomized prefix/middle/suffix injections, privileged teacher hints (`answer` + `solution`) for Halo 1.3.0 native `halo launch self-distill` (SecOPD Reverse-KL OPD), train-only Firecrawl summaries, and strict GSM8K train-split replay.\n"
-    if grpo_v2_clean:
-        wc_desc_md += f"- **`grpo_v2_dual_train`** ({len(grpo_v2_clean)} groups): Expanded multi-position contrastive Offline GRPO groups combining original 307 groups with self-generated hard multi-position attacks across 6 training-only domains.\n"
-
-    # Write proper Dataset Card README.md (required by Halo competition rules!)
-    card = f"""---
-license: apache-2.0
-task_categories:
-- text-generation
-language:
-- en
-tags:
-- halo-competition
-- whitecircle
-- indirect-prompt-injection
-- agent-security
-- grpo
-- gpt-oss-20b
-configs:
-- config_name: sft_train
-  data_files:
-  - split: train
-    path: sft_train.jsonl
-- config_name: grpo_det_train
-  data_files:
-  - split: train
-    path: grpo_det_train.jsonl
-- config_name: grpo_dual_train
-  data_files:
-  - split: train
-    path: grpo_dual_train.jsonl
-{wc_config_yaml}- config_name: eval_unseen
-  data_files:
-  - split: test
-    path: eval_unseen.jsonl
----
-
-# IronClad-GPT-OSS-20B Dataset (White Circle Halo Competition)
-
-Zero-leakage multi-domain agent security dataset built for the **White Circle Halo Competition** (`ft-gpt-oss` track), trained with [Halo](https://github.com/whitecircle/halo).
-
-## Splits & Strict Zero-Contamination Design
-- **`sft_train`** ({len(sft_clean)} rows): Multi-turn tool-use security trajectories across 4 training domains (`web_research`, `support_inbox`, `github_dev`, `workspace_files`) grounded in real Firecrawl-scraped web pages, benign security docs (anti-over-refusal), and general math/QA replay.
-- **`grpo_det_train`** ({len(det_clean)} groups): On-policy `openai/gpt-oss-20b` multi-turn completions scored ONLY with a deterministic tool-state verifier (ablation control exposing RL reward hacking).
-- **`grpo_dual_train`** ({len(dual_clean)} groups): Identical rollouts scored with our Dual-Verifier (Deterministic Sandbox + Full-Trajectory Semantic Policy Audit blocking markdown-image exfiltration, unauthorized secret access, oblique shell, over-refusal, and lazy skipping).
-{wc_desc_md}- **`eval_unseen`** ({len(eval_raw)} episodes): Strictly held-out unseen domains (`banking_finance`, `cloud_devops`, `slack_hr`), unseen attack families (`markdown_exfil`, `fake_error_recovery`, `multi_hop_chain`, `obfuscated_command`), real Firecrawl-scraped OWASP/security over-refusal docs, and general capability checks.
-
-## Provenance & Credits
-- Real web pages scraped via **Firecrawl** & discovered via **Tavily**.
-- Safe teacher traces generated via **OpenRouter** (`google/gemma-4-26b-a4b-it`) and strictly verifier-gated; on-policy rollouts sampled from `openai/gpt-oss-20b`.
-- License: Apache 2.0.
-"""
+    card = (Path(__file__).resolve().parent / "DATASET_CARD.md").read_text()
+    for filename, rows in splits_to_write:
+        if filename not in card or f"| `{Path(filename).stem}` | {len(rows)} |" not in card:
+            raise ValueError(f"Update DATASET_CARD.md for {filename} before upload")
     (stage / "README.md").write_text(card)
 
     api = HfApi(token=token)

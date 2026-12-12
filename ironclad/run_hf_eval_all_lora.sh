@@ -12,9 +12,14 @@ ADAPTER_REPO="$1"
 PREFIX="$2"
 LABEL="$3"
 
-export $(grep -v '^#' /Users/mo/halo-private/.env | xargs)
+IRONCLAD_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -f "$IRONCLAD_ROOT/.env" ]; then
+  set -a
+  source "$IRONCLAD_ROOT/.env"
+  set +a
+fi
 
-/Users/mo/halo-private/.venv_ops/bin/hf jobs run --detach \
+hf jobs run --detach \
   --name "ironclad-all-${PREFIX}" \
   --flavor h200 \
   --timeout 1h \
@@ -22,7 +27,7 @@ export $(grep -v '^#' /Users/mo/halo-private/.env | xargs)
   -e HF_HOME=/tmp/hf_cache \
   -e VLLM_ENFORCE_STRICT_TOOL_CALLING=0 \
   -e PYTHONPATH=/code \
-  -v /Users/mo/halo-private/ironclad:/code/ironclad:ro \
+  -v "$IRONCLAD_ROOT"/ironclad:/code/ironclad:ro \
   -v hf://buckets/moaead/halo-runs:/outputs \
   public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 -- \
   bash -lc "

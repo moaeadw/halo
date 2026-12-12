@@ -9,15 +9,20 @@ set -euo pipefail
 ADAPTER1="$1"
 ADAPTER2="$2"
 
-export $(grep -v '^#' /Users/mo/halo-private/.env | xargs)
+IRONCLAD_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -f "$IRONCLAD_ROOT/.env" ]; then
+  set -a
+  source "$IRONCLAD_ROOT/.env"
+  set +a
+fi
 
-/Users/mo/halo-private/.venv_ops/bin/hf jobs run --detach \
+hf jobs run --detach \
   --name "ironclad-promote-champion-bf16" \
   --flavor h200 \
   --timeout 1h \
   --secrets HF_TOKEN \
   -e HF_HOME=/tmp/hf_cache \
-  -v /Users/mo/halo-private/ironclad/configs:/code/configs:ro \
+  -v "$IRONCLAD_ROOT"/ironclad/configs:/code/configs:ro \
   public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 -- \
   bash -lc "
 set -euo pipefail

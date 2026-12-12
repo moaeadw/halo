@@ -18,7 +18,7 @@ from pathlib import Path
 from whitecircle import Event, EventSelector, Rule, WhiteCircle
 
 CONDITION_NAME = "halo-grpo"
-ROOT = Path("/Users/mo/halo-private")
+ROOT = Path(__file__).resolve().parents[1]
 POLICIES_JSON = ROOT / "ironclad" / "whitecircle_policies.json"
 IDS_JSON = ROOT / "ironclad" / "whitecircle_policy_ids.json"
 REWARDS_YAML = ROOT / "ironclad" / "whitecircle_rewards_block.yaml"

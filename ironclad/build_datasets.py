@@ -439,7 +439,13 @@ async def build_grpo_group(
 
 
 async def main_async(args: argparse.Namespace) -> None:
-    env = dict(line.strip().split("=", 1) for line in open("/Users/mo/halo-private/.env") if "=" in line)
+    env = dict(os.environ)
+    config = Path(__file__).resolve().parents[1] / ".env"
+    if config.is_file():
+        for line in config.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                key, value = line.split("=", 1)
+                env.setdefault(key.strip(), value.strip())
     key = env["OPENROUTER_API_KEY"]
 
     scenarios = generate_train_scenarios(seed=args.seed, n_total=args.n_scenarios)

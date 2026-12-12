@@ -14,7 +14,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-OUT_DIR = Path("/Users/mo/halo-private/ironclad/demo")
+OUT_DIR = Path(__file__).resolve().parent
 TMP_VID_DIR = OUT_DIR / "_raw_video"
 FINAL_MP4 = OUT_DIR / "ironclad_live_demo.mp4"
 DEMO_URL = "http://127.0.0.1:18790/"

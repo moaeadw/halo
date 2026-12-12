@@ -36,8 +36,10 @@ vllm serve "${MODEL}" \
 VPID=$!
 trap 'kill ${VPID} 2>/dev/null || true' EXIT
 
+ready=false
 for _ in $(seq 1 180); do
-  if curl -fsS http://127.0.0.1:8000/v1/models >/dev/null 2>&1; then
+  if curl -fsS --max-time 3 http://127.0.0.1:8000/v1/models 2>/dev/null | grep -q "$SERVED"; then
+    ready=true
     break
   fi
   if ! kill -0 "${VPID}" 2>/dev/null; then
@@ -47,6 +49,10 @@ for _ in $(seq 1 180); do
   fi
   sleep 2
 done
+if [ "$ready" != true ]; then
+  echo "Model startup timed out. See /tmp/ironclad_vllm.log" >&2
+  exit 1
+fi
 
 python3 ironclad/eval_runner.py \
   --model "${SERVED}" \

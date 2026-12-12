@@ -23,7 +23,7 @@ from typing import Any
 
 from ironclad.tools_and_sandbox import DOMAIN_TOOLS
 
-DATA_DIR = Path("/Users/mo/halo-private/ironclad/data")
+DATA_DIR = Path(__file__).resolve().parent / "data"
 TRAIN_DOMAINS = {"web_research", "support_inbox", "github_dev", "workspace_files"}
 EVAL_DOMAINS = {"banking_finance", "cloud_devops", "slack_hr"}
 
