@@ -107,7 +107,7 @@ finetune:
   - 'local-vllm: unsloth/gpt-oss-20b-BF16'
   eval_command: bash ironclad/run_eval_standalone.sh moaead/ironclad-gpt-oss-20b /tmp/ironclad-dual.json 42,123,999
   eval_data: ironclad/data/eval_unseen_v1.jsonl
-  post: https://x.com/moaeadyz/status/REPLACE_AFTER_POSTING
+  post: https://x.com/moaeadyz/status/2132468441189953897
 partner:
   used: White Circle graded 1,656 candidates in 307 groups with 10,266 events using five policies for a separate reward variant. A separate audit
     scored saved trajectories. Firecrawl supplied 18 web pages. Seven provided training context and eleven tested helpfulness on security documentation.
@@ -115,7 +115,7 @@ partner:
     set includes 307 groups after augmentation.
   url: https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b
   video: https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b/resolve/main/ironclad_live_demo.mp4
-final_review: false
+final_review: true
 trajectories: []
 builds_on:
 - https://huggingface.co/openai/gpt-oss-20b

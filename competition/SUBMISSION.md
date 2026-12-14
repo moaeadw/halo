@@ -4,7 +4,7 @@
 
 `ft-gpt-oss` · `openai/gpt-oss-20b` · white-circle, firecrawl, openrouter
 
-Team lead: @moaeadw · Public branch [`work`](https://github.com/moaeadw/halo/tree/work) · [Writeup](https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b)
+Team lead: @moaeadw · Public branch [`work`](https://github.com/moaeadw/halo/tree/work) · [Writeup](https://huggingface.co/spaces/moaead/ironclad-gpt-oss-20b) · [X post](https://x.com/moaeadyz/status/2132468441189953897)
 
 ## What changed and why
 
