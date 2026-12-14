@@ -4,7 +4,7 @@
 
 `ft-hf` · `OpenUncensored/Qwen4-35B-A3B-Uncensored` · white-circle, firecrawl, openrouter
 
-Team lead: @moaeadw · Public branch [`ft-hf-qwen4`](https://github.com/moaeadw/halo/tree/ft-hf-qwen4) · [Writeup](https://huggingface.co/spaces/moaead/ironclad-qwen4-35b-a3b-uncensored)
+Team lead: @moaeadw · Public branch [`ft-hf-qwen4`](https://github.com/moaeadw/halo/tree/ft-hf-qwen4) · [Writeup](https://huggingface.co/spaces/moaead/ironclad-qwen4-35b-a3b-uncensored) · [X post](https://x.com/moaeadyz/status/2132468504297189671)
 
 ## What changed and why
 

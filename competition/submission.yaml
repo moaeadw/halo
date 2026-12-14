@@ -120,7 +120,7 @@ finetune:
   eval_command: bash ironclad/run_eval_standalone.sh moaead/ironclad-qwen4-35b-a3b-uncensored-secopd moaead/ironclad-qwen4-35b-a3b-uncensored-secopd-dual
     /tmp/ironclad-dual
   eval_data: ironclad/data/eval_unseen_v1.jsonl
-  post: https://x.com/moaeadyz/status/REPLACE_AFTER_POSTING
+  post: https://x.com/moaeadyz/status/2132468504297189671
 partner:
   used: White Circle graded 666 candidates in 126 groups with 3,073 events using five policies for a separate reward variant. A separate audit
     scored saved trajectories. Firecrawl supplied 18 web pages. Seven provided training context and eleven tested helpfulness on security documentation.
@@ -128,7 +128,7 @@ partner:
     Workspace preclude a causal comparison.
   url: https://huggingface.co/spaces/moaead/ironclad-qwen4-35b-a3b-uncensored
   video: ''
-final_review: false
+final_review: true
 trajectories: []
 builds_on:
 - https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored
